@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="author" content="汪佩宗">
+<meta name="description" content="汪佩宗 — AIGC 跨界制作人 / 导演 / 沉浸式项目策划。VR/MR 沉浸、AIGC 视频、数字艺术、展览策划、文旅融合。">
+<meta name="theme-color" content="#051DAA">
+<title>汪佩宗 WANG PEIZONG — IMMERSIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ========== 严格对齐 Shopify Fall '26 提取的样式规格 ========== */
+:root{
+  --bg:#051DAA;            /* 空间背景 deep navy */
+  --ink:#ffffff;
+  --ink-2:rgba(255,255,255,.7);   /* 卡片正文 */
+  --ink-3:rgba(255,255,255,.55);
+  --muted:rgba(255,255,255,.45);
+  --card-bg:rgba(255,255,255,.08);     /* 玻璃卡片底 8% 白 */
+  --card-border:rgba(255,255,255,.1);  /* 0.67px 细边 */
+  --stroke:rgba(255,255,255,.4);       /* H2 描边色 */
+  --node:#5eead4;                       /* 节点青蓝 */
+  --node-glow:rgba(94,234,212,.55);
+  --link-line:rgba(94,234,212,.28);
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --sans:"Inter","Noto Sans SC",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* ========== 顶部导航 50px ========== */
+.topbar{position:fixed;top:0;left:0;right:0;height:50px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;z-index:60;background:var(--bg);
+  border-bottom:0.67px solid var(--card-border)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:14px;
+  font-weight:500;color:#fff;letter-spacing:.14px;line-height:18px}
+.brand .mark{width:18px;height:18px;flex-shrink:0;color:#fff}
+.nav-mid{display:flex;gap:30px;align-items:center}
+.nav-mid a{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px;line-height:22px;transition:opacity .2s}
+.nav-mid a:hover{opacity:.65}
+.nav-mid .search{display:inline-flex;align-items:center;gap:7px;cursor:default}
+.nav-right{display:flex;align-items:center;gap:26px}
+.domain{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px}
+.btn-pill{background:#fff;color:#000;border:none;border-radius:9999px;padding:0 14px;height:32px;
+  display:inline-flex;align-items:center;font-size:14px;font-weight:500;letter-spacing:.14px;
+  cursor:pointer;font-family:var(--sans);transition:transform .2s,opacity .2s}
+.btn-pill:hover{opacity:.88}
+
+/* ========== 左侧栏 ========== */
+.left{position:fixed;left:0;top:50px;bottom:0;width:336px;display:flex;z-index:40;
+  padding:0 0 22px 0}
+.vtitle-wrap{display:flex;flex-direction:column;justify-content:space-between;padding:26px 0 22px 18px}
+.vtitle{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--sans);font-weight:500;
+  font-size:188px;line-height:.82;letter-spacing:-.025em;color:#fff;white-space:nowrap;
+  text-transform:uppercase;user-select:none}
+.vsub{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--sans);font-size:14px;
+  font-weight:500;color:var(--ink-3);letter-spacing:.14px;white-space:nowrap;margin-top:18px}
+.left-body{flex:1;padding:30px 18px 0 14px;display:flex;flex-direction:column;overflow:hidden}
+.toc{list-style:none}
+.toc li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 0;
+  font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px;line-height:22px;cursor:pointer;
+  transition:opacity .2s}
+.toc li:hover{opacity:.6}
+.toc li .num{font-family:var(--mono);font-size:11px;font-weight:300;color:var(--ink-3)}
+.toc-divider{height:0.67px;background:var(--card-border);margin:14px 0}
+.stat{font-size:18px;font-weight:500;color:var(--ink-2);line-height:1.4;margin:4px 0}
+.btn-row{display:flex;gap:10px;margin:16px 0}
+.btn-glass{background:transparent;color:#fff;border:0.67px solid rgba(255,255,255,.4);
+  border-radius:0;padding:8px 16px;font-size:14px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:.2s}
+.btn-glass:hover{background:rgba(255,255,255,.08)}
+.pixel{margin-top:auto;width:100%;aspect-ratio:16/10;background:var(--card-bg);border:0.67px solid var(--card-border);
+  position:relative;overflow:hidden}
+
+/* ========== 右侧空间视口 ========== */
+.viewport{position:fixed;left:336px;right:0;top:50px;bottom:0;overflow:hidden;cursor:grab;z-index:1}
+.viewport.dragging{cursor:grabbing}
+#net{position:absolute;left:0;top:0;pointer-events:none}
+.space{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.node-label{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:11px;
+  font-weight:300;color:#fff;white-space:nowrap;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)}
+.node-label .bignum{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-left:6px}
+
+/* ========== 玻璃卡片（严格提取值） ========== */
+.card{position:absolute;width:320px;background:var(--card-bg);border:0.67px solid var(--card-border);
+  border-radius:0;padding:24px 24px 16px;backdrop-filter:blur(6px);transition:border-color .3s,background .3s;cursor:default}
+.card:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.11)}
+.card .tag{font-family:var(--mono);font-size:11px;font-weight:300;color:var(--ink-3);margin-bottom:12px}
+.card h4{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px;line-height:1.3;margin-bottom:10px}
+.card p{font-size:18px;font-weight:500;color:var(--ink-2);letter-spacing:.18px;line-height:1.45;margin-bottom:14px}
+.card .cta{font-size:18px;font-weight:500;color:var(--ink-2);letter-spacing:.18px;
+  border-bottom:0.9px solid currentColor;padding-bottom:1px;display:inline-block;transition:color .2s}
+.card .cta:hover{color:#fff}
+.card .thumb{width:calc(100% + 48px);margin:-24px -24px 16px;height:150px;background-size:cover;
+  background-position:center;border-bottom:0.67px solid var(--card-border)}
+
+/* ========== 描边大标题（H2 提取值 66.24px / 500 / 1px 描边） ========== */
+.stroke-h{font-family:var(--sans);font-size:66.24px;font-weight:500;line-height:1;
+  color:transparent;-webkit-text-stroke:1px var(--stroke);letter-spacing:-.01em}
+
+/* 右下版本切换 */
+.verswitch{position:fixed;right:18px;bottom:16px;z-index:70;display:flex;gap:6px;
+  background:rgba(5,29,170,.7);backdrop-filter:blur(8px);padding:5px;border:0.67px solid var(--card-border);border-radius:2px}
+.verswitch a{font-size:12px;padding:5px 11px;border:0.67px solid var(--card-border);color:var(--ink-2);transition:.2s}
+.verswitch a:hover{color:#fff;border-color:#fff}
+.verswitch a.cur{background:#fff;color:var(--bg);border-color:#fff;font-weight:600}
+.hint{position:fixed;left:360px;bottom:18px;z-index:40;font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+.menu-btn{display:none}
+
+@media(max-width:1100px){
+  .left{width:260px}
+  .vtitle{font-size:140px}
+  .viewport{left:260px}
+  .hint{display:none}
+}
+@media(max-width:820px){
+  .left{display:none}
+  .viewport{left:0}
+  .nav-mid{display:none}
+  .menu-btn{display:inline-flex;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;align-items:center}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <a class="brand" href="#">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12a2 2 0 0 1 2 2v14l-5-3-3 3-3-3-5 3V5a2 2 0 0 1 2-2z"/></svg>
+    汪佩宗&nbsp;·&nbsp;Fall '26
+  </a>
+  <nav class="nav-mid">
+    <a href="#" data-go="about">关于</a>
+    <a href="#" data-go="exp">经历</a>
+    <a href="#" data-go="work">作品</a>
+    <a href="#" data-go="skills">技能</a>
+    <span class="search">搜索 Q</span>
+  </nav>
+  <div class="nav-right">
+    <span class="domain">wangpeizong.com</span>
+    <a class="btn-pill" href="#" data-go="contact">联系合作</a>
+  </div>
+</header>
+
+<!-- 左侧栏 -->
+<aside class="left">
+  <div class="vtitle-wrap">
+    <div class="vtitle">WANGPEIZONG</div>
+    <div class="vsub">Everything new for immersive creation</div>
+  </div>
+  <div class="left-body">
+    <ul class="toc" id="toc">
+      <li data-node="about"><span>关于我</span><span class="num">01</span></li>
+      <li data-node="exp"><span>工作经历</span><span class="num">02</span></li>
+      <li data-node="aigc"><span>AIGC 项目</span><span class="num">03</span></li>
+      <li data-node="vr"><span>VR 项目</span><span class="num">04</span></li>
+      <li data-node="culture"><span>文旅项目</span><span class="num">05</span></li>
+      <li data-node="exhibition"><span>展览项目</span><span class="num">06</span></li>
+      <li data-node="event"><span>晚会项目</span><span class="num">07</span></li>
+      <li data-node="design"><span>设计项目</span><span class="num">08</span></li>
+      <li data-node="skills"><span>专业技能</span><span class="num">09</span></li>
+      <li data-node="edu"><span>教育荣誉</span><span class="num">10</span></li>
+      <li data-node="contact"><span>联系合作</span><span class="num">11</span></li>
+    </ul>
+    <div class="toc-divider"></div>
+    <p class="stat">10+ 年跨界创制<br>AIGC · XR · 沉浸演艺</p>
+    <div class="btn-row">
+      <button class="btn-glass" data-go="aigc">AIGC 作品</button>
+      <button class="btn-glass" data-go="contact">合作洽谈</button>
+    </div>
+    <div class="pixel" style="background-image:url('../images/qijingguo-cover.jpg');background-size:cover;background-position:center"></div>
+  </div>
+</aside>
+
+<!-- 右侧空间 -->
+<div class="viewport" id="viewport">
+  <canvas id="net"></canvas>
+  <div class="space" id="space"></div>
+</div>
+
+<div class="hint">拖拽平移 · 滚轮缩放 · 点击节点卡片查看详情</div>
+
+<div class="verswitch">
+  <a href="../">旧版</a>
+  <a href="../v2/">目录版</a>
+  <a href="../v3/">3D空间</a>
+  <a href="#" class="cur">节点空间</a>
+</div>
+
+<script>
+/* ========== 节点数据（空间坐标系 2400 x 1700） ========== */
+const W=2400,H=1700;
+const nodes=[
+  {id:"about",     x:300,  y:850, label:"关于我",     num:"01", type:"about"},
+  {id:"exp",       x:720,  y:420, label:"工作经历",   num:"02", type:"info"},
+  {id:"aigc",      x:1180, y:300, label:"AIGC",       num:"03", type:"card", img:"../images/qijingguo-cover.jpg",
+    tag:"AIGC · 2026", title:"《绮境国》系列短片", desc:"运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。", link:"../projects/qijingguo.html"},
+  {id:"vr",        x:1560, y:520, label:"VR",         num:"04", type:"card", img:"../images/guchengxingyu-cover.jpg",
+    tag:"VR 大空间 · 2026", title:"《古城星语》", desc:"以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。", link:"../projects/guchengxingyu.html"},
+  {id:"culture",   x:1820, y:880, label:"文旅",       num:"05", type:"card", img:"../images/huanjing2099-1.jpg",
+    tag:"沉浸演艺 · 2022", title:"《幻境2099》3.0", desc:"派对式戏剧项目，深植大理文化精神，打造戏剧乌托邦。", link:"../projects/huanjing2099.html"},
+  {id:"exhibition",x:1480, y:1180,label:"展览",       num:"06", type:"card", img:"../images/guojiahuaju-hero.jpg",
+    tag:"国家级 · 2021", title:"国家话剧院院庆展", desc:"以「你永远可以相信」为主题，融合 100 余部国话剧本，获习主席回信。", link:"../projects/guojiahuaju.html"},
+  {id:"event",     x:980,  y:1320,label:"晚会",       num:"07", type:"card", img:"../images/qixiwanhui-1.jpg",
+    tag:"央视晚会 · 2023", title:"七夕晚会", desc:"提出「音乐节+晚会+纪录片」多维跨界方案，全网热榜 124 个。", link:"../projects/qixiwanhui.html"},
+  {id:"design",    x:540,  y:1180,label:"设计",       num:"08", type:"card", img:"../images/harmay-1.jpg",
+    tag:"品牌设计 · 2020", title:"HARMAY 话梅", desc:"主视觉设计，打造时尚美学视觉体验。", link:"../projects/harmay.html"},
+  {id:"skills",    x:200,  y:560, label:"专业技能",   num:"09", type:"info"},
+  {id:"edu",       x:2050, y:380, label:"教育荣誉",   num:"10", type:"info"},
+  {id:"contact",   x:2100, y:1280,label:"联系合作",   num:"11", type:"info"},
+  {id:"shenhai",   x:1340, y:760, label:"深海奇遇",   num:"",   type:"card", img:"../images/shenhaiqiyu-1.jpg",
+    tag:"VR 大空间 · 2024", title:"《深海奇遇》", desc:"全国首个中国传统文化海洋主题 VR 大空间体验产品，以《海错图》为基底。", link:"../projects/shenhaiqiyu.html"},
+  {id:"duixi",     x:760,  y:980, label:"对戏",       num:"",   type:"card", img:"../images/duixi-hero.jpg",
+    tag:"当代艺术 · 2018", title:"对戏国际当代艺术展", desc:"北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品。", link:"../projects/duixi.html"},
+  {id:"bowie",     x:1700, y:1420,label:"Bowie",      num:"",   type:"card", img:"../images/davidbowie-hero.jpg",
+    tag:"摇滚文化 · 2019", title:"David Bowie 中国巡展", desc:"以互动多媒体当代展览形式凸显个人文化效应。", link:"../projects/davidbowie.html"},
+];
+/* 连接关系：邻近节点相连，形成星座网络 */
+const links=[
+  ["about","skills"],["about","exp"],["about","design"],["about","duixi"],
+  ["exp","aigc"],["exp","vr"],["aigc","vr"],["aigc","shenhai"],
+  ["vr","culture"],["vr","shenhai"],["culture","exhibition"],["culture","contact"],
+  ["exhibition","event"],["exhibition","bowie"],["event","design"],["event","bowie"],
+  ["design","duixi"],["duixi","shenhai"],["edu","aigc"],["edu","vr"],["edu","culture"],
+  ["contact","bowie"],["contact","exhibition"],["skills","design"],["exp","duixi"],
+  ["aigc","edu"],["shenhai","exhibition"]
+];
+
+/* ========== 渲染卡片 + 标签 ========== */
+const space=document.getElementById('space');
+space.style.width=W+'px';space.style.height=H+'px';
+const nodeById={};
+nodes.forEach(n=>{nodeById[n.id]=n;});
+
+// 标签（节点旁的文字）
+nodes.forEach(n=>{
+  const lb=document.createElement('div');
+  lb.className='node-label';
+  lb.style.left=n.x+'px';lb.style.top=(n.y-20)+'px';
+  lb.innerHTML=n.label+(n.num?`<span class="bignum">${n.num}</span>`:'');
+  space.appendChild(lb);
+});
+
+// 卡片（仅 type=card 或 info 节点显示卡片）
+nodes.filter(n=>n.type==='card').forEach(n=>{
+  const c=document.createElement('a');
+  c.className='card';c.href=n.link;c.target='_self';
+  c.style.left=(n.x+26)+'px';c.style.top=(n.y+14)+'px';
+  let img=n.img?`<div class="thumb" style="background-image:url('${n.img}')"></div>`:'';
+  c.innerHTML=`${img}
+    <div class="tag">${n.tag}</div>
+    <h4>${n.title}</h4>
+    <p>${n.desc}</p>
+    <span class="cta">了解更多</span>`;
+  space.appendChild(c);
+});
+
+/* info 型节点（关于/经历/技能/教育/联系）用描边大标题卡片 */
+const infoContent={
+  about:{tag:'01 / ABOUT',title:'跨界制作者',desc:'以 AIGC 赋能创意破局，用跨界思维落地创造 —— VR/MR 沉浸、AIGC 视频、数字艺术、展览策划、文旅融合。',cta:'查看经历 →'},
+  exp:{tag:'02 / EXPERIENCE',title:'十年跨界',desc:'从当代艺术展览到 XR 沉浸内容，跨越内容、技术与管理的全链条实践。现任北京千景互动 XR 业务线创制总负责人。',cta:'完整履历 →'},
+  skills:{tag:'09 / SKILLS',title:'复合工具箱',desc:'设计软件 · AI 工具 · 管理能力 · 沟通述案。Photoshop 95 / AI 全流程 92 / 普通话一级乙等。',cta:'技能详情 →'},
+  edu:{tag:'10 / HONORS',title:'学院与认可',desc:'天津师范大学环境艺术设计。2026 AIGC 类奖项：上海国际最佳国潮、米兰国际金奖、香港 AI 银奖等。',cta:'全部荣誉 →'},
+  contact:{tag:'11 / CONTACT',title:'开放合作中',desc:'微信 w01343962857 · 手机 18600685715 · 中国北京。期待共同探索沉浸内容的无限可能。',cta:'立即联系 →'},
+};
+nodes.filter(n=>n.type==='info').forEach(n=>{
+  const c=document.createElement('div');
+  c.className='card';
+  c.style.left=(n.x+26)+'px';c.style.top=(n.y+14)+'px';
+  c.style.width='340px';
+  const ic=infoContent[n.id];
+  c.innerHTML=`<div class="tag">${ic.tag}</div>
+    <div class="stroke-h" style="font-size:66.24px;margin-bottom:14px">${ic.title}</div>
+    <p>${ic.desc}</p>
+    <span class="cta">${ic.cta}</span>`;
+  space.appendChild(c);
+});
+
+/* ========== Canvas 节点网络 ========== */
+const canvas=document.getElementById('net');
+const ctx=canvas.getContext('2d');
+const viewport=document.getElementById('viewport');
+let dpr=Math.min(window.devicePixelRatio||1,2);
+function resizeCanvas(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resizeCanvas();
+
+function drawNet(){
+  ctx.clearRect(0,0,W,H);
+  // 连线
+  ctx.lineWidth=1;
+  links.forEach(([a,b])=>{
+    const A=nodeById[a],B=nodeById[b];if(!A||!B)return;
+    const g=ctx.createLinearGradient(A.x,A.y,B.x,B.y);
+    g.addColorStop(0,'rgba(94,234,212,.32)');
+    g.addColorStop(1,'rgba(94,234,212,.18)');
+    ctx.strokeStyle=g;
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+  });
+  // 节点
+  nodes.forEach(n=>{
+    ctx.save();
+    ctx.shadowBlur=18;ctx.shadowColor='rgba(94,234,212,.7)';
+    ctx.fillStyle='#5eead4';
+    ctx.beginPath();ctx.arc(n.x,n.y,5,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // 外圈
+    ctx.strokeStyle='rgba(94,234,212,.4)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(n.x,n.y,10,0,Math.PI*2);ctx.stroke();
+  });
+  // 散布的装饰小点
+  for(let i=0;i<160;i++){
+    const x=(i*137.5)%W, y=(i*89.3)%H;
+    ctx.fillStyle='rgba(255,255,255,.18)';
+    ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill();
+  }
+}
+drawNet();
+
+/* ========== 拖拽 + 缩放 ========== */
+let tx=0,ty=0,scale=0.56;
+function applyTransform(){space.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;}
+// 初始居中：展示节点网络全貌
+function centerOn(nx,ny){
+  const vw=viewport.clientWidth,vh=viewport.clientHeight;
+  tx=vw/2-nx*scale; ty=vh/2-ny*scale; applyTransform();
+}
+centerOn(1200,820);
+
+let dragging=false,sx=0,sy=0,stx=0,sty=0;
+viewport.addEventListener('mousedown',e=>{dragging=true;viewport.classList.add('dragging');sx=e.clientX;sy=e.clientY;stx=tx;sty=ty;});
+window.addEventListener('mousemove',e=>{
+  if(!dragging)return;
+  tx=stx+(e.clientX-sx);ty=sty+(e.clientY-sy);applyTransform();
+});
+window.addEventListener('mouseup',()=>{dragging=false;viewport.classList.remove('dragging');});
+viewport.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=viewport.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  const factor=e.deltaY<0?1.12:0.89;
+  const ns=Math.max(.3,Math.min(2.4,scale*factor));
+  // 以鼠标为中心缩放
+  tx=mx-(mx-tx)*(ns/scale);
+  ty=my-(my-ty)*(ns/scale);
+  scale=ns;applyTransform();
+},{passive:false});
+
+// 触摸支持
+let tdist=0,tscale=1;
+viewport.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){dragging=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;stx=tx;sty=ty;}
+  if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;tdist=Math.hypot(dx,dy);tscale=scale;}
+},{passive:true});
+viewport.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){tx=stx+(e.touches[0].clientX-sx);ty=sty+(e.touches[0].clientY-sy);applyTransform();}
+  if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const d=Math.hypot(dx,dy);scale=Math.max(.3,Math.min(2.4,tscale*d/tdist));applyTransform();}
+},{passive:false});
+viewport.addEventListener('touchend',()=>{dragging=false;});
+
+/* ========== 目录/导航点击 → 飞到对应节点 ========== */
+function flyTo(id){
+  const n=nodeById[id];if(!n)return;
+  // 飞到该节点，放大一点
+  const targetScale=Math.max(scale,0.9);
+  const vw=viewport.clientWidth,vh=viewport.clientHeight;
+  // 简单动画
+  const sx=tx,sy=ty,ss=scale;
+  const ex=vw/2-n.x*targetScale, ey=vh/2-n.y*targetScale;
+  let t=0;
+  const anim=setInterval(()=>{
+    t+=0.06;const k=Math.min(1,t);const e=1-Math.pow(1-k,3);
+    tx=sx+(ex-sx)*e;ty=sy+(ey-sy)*e;scale=ss+(targetScale-ss)*e;applyTransform();
+    if(k>=1)clearInterval(anim);
+  },16);
+}
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();flyTo(el.dataset.go);}));
+document.querySelectorAll('#toc li').forEach(li=>li.addEventListener('click',()=>flyTo(li.dataset.node)));
+
+window.addEventListener('resize',()=>{resizeCanvas();drawNet();centerOn(1200,820);});
+</script>
+</body>
+</html>
