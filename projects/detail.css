@@ -95,6 +95,9 @@ body::after {
     position: absolute;
     inset: 0;
     z-index: 0;
+    /* 底部淡出，溶解到身后同图虚化的固定背景，避免清晰/虚化硬切出一条线 */
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
 }
 
 .detail-hero-image img {
@@ -107,12 +110,13 @@ body::after {
 .detail-hero-overlay {
     position: absolute;
     inset: 0;
+    /* 底部不再落到不透明纯黑，让同图虚化背景自然透上来衔接 */
     background: linear-gradient(
         to bottom,
         rgba(5, 5, 8, 0.6) 0%,
         rgba(5, 5, 8, 0.3) 40%,
-        rgba(5, 5, 8, 0.85) 70%,
-        var(--bg-primary) 100%
+        rgba(5, 5, 8, 0.7) 70%,
+        rgba(5, 5, 8, 0) 100%
     );
 }
 
