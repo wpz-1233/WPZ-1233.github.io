@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汪佩宗 · Editions Fall '26</title>
+<style>
+:root{
+  --ink:#0a0a0a; --ink-2:#1a1a1a; --paper:#f4f4f0;
+  --brand:#051DAA;
+  --card:rgba(255,255,255,.10); --card-border:rgba(255,255,255,.18);
+  --line:rgba(255,255,255,.14);
+  --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+  --sans:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
+  --display:'Inter','Helvetica Neue',Arial,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#05050a;color:#fff;font-family:var(--sans);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{cursor:default}
+a{color:inherit;text-decoration:none}
+
+/* ===== 顶栏 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(8,8,12,.55);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px}
+.brand .logo{width:22px;height:22px;background:var(--bg,#051DAA);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
+.topnav{display:flex;gap:26px;font-size:13px;color:#cfcfcf}
+.topnav a:hover{color:#fff}
+.btn-cta{background:#fff;color:#000;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px}
+.btn-cta:hover{background:#e8e8e8}
+
+/* ===== 左侧目录 ===== */
+.sidenav{position:fixed;left:64px;top:50%;transform:translateY(-50%);z-index:90;display:flex;flex-direction:column;gap:13px;font-size:12px}
+.sidenav .item{display:flex;align-items:center;gap:10px;color:#7a7a85;cursor:pointer;transition:color .35s;font-family:var(--mono);letter-spacing:.3px;white-space:nowrap}
+.sidenav .item .dot{width:6px;height:6px;border-radius:50%;background:#555;transition:all .35s}
+.sidenav .item.active{color:#fff}
+.sidenav .item.active .dot{background:var(--bg,#fff);box-shadow:0 0 8px var(--bg,#fff)}
+.sidenav .item .num{color:#444}
+.expomode{position:fixed;left:26px;bottom:22px;z-index:90;font-size:11px;color:#666;font-family:var(--mono);display:flex;align-items:center;gap:6px}
+.expomode::before{content:"";width:10px;height:10px;border:1px solid #555;transform:rotate(45deg)}
+
+/* ===== 竖排大标题 ===== */
+.vtitle{position:fixed;left:0;top:0;bottom:0;width:1.4em;z-index:80;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.vtitle span{writing-mode:vertical-rl;font-family:var(--display);font-weight:900;font-size:8vh;line-height:.86;letter-spacing:-.04em;color:rgba(255,255,255,.55);text-transform:uppercase;white-space:nowrap;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+
+/* ===== 舞台 ===== */
+.stage{position:fixed;inset:0;overflow:hidden;z-index:1}
+#bgCanvas,#fgCanvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fgCanvas{z-index:5;pointer-events:none}
+.blocks{position:fixed;inset:0;z-index:6;pointer-events:none}
+.block{position:absolute;left:50%;top:50%;width:min(420px,60vw);transform-origin:center center;will-change:transform,opacity}
+.block .card{background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(10px);padding:18px;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.block .card .tag{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.6);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.block .card h4{font-size:17px;font-weight:700;margin-bottom:6px}
+.block .card p{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.78)}
+.block .card .thumb{width:100%;aspect-ratio:16/10;background-size:cover;background-position:center;margin-bottom:12px;border:1px solid var(--card-border)}
+.block .card .cta{display:inline-block;margin-top:10px;font-size:11px;color:#fff;border-bottom:1px solid rgba(255,255,255,.4);padding-bottom:1px}
+.bigtitle{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:900;font-size:14vh;line-height:.85;letter-spacing:-.04em;color:rgba(255,255,255,.92);white-space:nowrap;text-shadow:0 6px 60px rgba(0,0,0,.55);pointer-events:none;z-index:3;text-align:center}
+.bigtitle small{display:block;font-size:.16em;font-weight:500;letter-spacing:.5em;color:rgba(255,255,255,.7);margin-bottom:.4em;text-transform:uppercase}
+.section-label{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.55);letter-spacing:2px;z-index:7;pointer-events:none;white-space:nowrap}
+
+/* hero 节点图说明文字 */
+.hero-side{position:fixed;left:150px;top:50%;transform:translateY(-50%);z-index:80;max-width:300px;pointer-events:none;color:#fff}
+.hero-side .index{font-family:var(--mono);font-size:11px;color:#8a8a95;letter-spacing:2px;margin-bottom:14px}
+.hero-side h1{font-family:var(--display);font-weight:900;font-size:44px;line-height:1.02;letter-spacing:-.02em;margin-bottom:12px}
+.hero-side .lede{font-size:14px;line-height:1.7;color:rgba(255,255,255,.72)}
+.hero-side .stats{margin-top:22px;display:flex;flex-direction:column;gap:10px;font-size:11px;font-family:var(--mono);color:rgba(255,255,255,.6)}
+.hero-side .stats b{color:#fff;font-weight:600}
+
+/* 滚动提示 */
+.scroll-hint{position:fixed;right:26px;bottom:22px;z-index:90;font-size:11px;color:#888;font-family:var(--mono);display:flex;align-items:center;gap:8px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* 颜色覆盖层（平滑过渡） */
+.colortint{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--bg,#051DAA);opacity:.0}
+
+@media(max-width:900px){
+  .sidenav{display:none}
+  .vtitle{font-size:9vh}
+  .topnav{display:none}
+  .hero-side{left:20px;max-width:230px}
+  .hero-side h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div class="colortint" id="colortint"></div>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="fgCanvas"></canvas>
+
+<div class="blocks" id="blocks"></div>
+
+<div class="vtitle" id="vtitle"><span>跨界</span></div>
+<div class="bigtitle" id="bigtitle"></div>
+<div class="section-label" id="seclabel"></div>
+
+<div class="hero-side" id="heroSide">
+  <div class="index">WPZ · EDITIONS FALL '26</div>
+  <h1>汪佩宗<br>跨界制作者</h1>
+  <div class="lede">AIGC / XR / 沉浸演艺 / 文旅夜游 —— 以导演式全局思维，把创意落地为可体验的空间与叙事。</div>
+  <div class="stats">
+    <div><b>11</b> 个内容单元 · 沿曲线排布</div>
+    <div><b>10+</b> 年跨界创制经验</div>
+    <div>SCROLL ↓ 进入空间</div>
+  </div>
+</div>
+
+<nav class="sidenav" id="sidenav"></nav>
+<div class="expomode">EXPO MODE</div>
+<div class="scroll-hint">SCROLL ↓</div>
+
+<header class="topbar">
+  <div class="brand"><div class="logo" id="brandlogo">W</div><span>汪佩宗 · Editions Fall '26</span></div>
+  <div class="topnav"><a href="#about">关于</a><a href="#work">作品</a><a href="#skills">技能</a><a href="https://wpz-1233.github.io/v6/">旧版</a></div>
+  <a class="btn-cta" href="#contact">联系合作</a>
+</header>
+
+<script>
+/* ============================================================
+   数据：11 个单元（汪佩宗内容）+ 颜色板 + 曲线采样
+   ============================================================ */
+const SECTIONS = [
+  { id:'about', num:'01', en:'About · 关于我', title:'跨界', sub:'制作者',
+    color:'#051DAA', big:'跨界', small:'MAKER',
+    cards:[ {tag:'01 / ABOUT', h:'AIGC 跨界制作人', p:'导演 / 沉浸式项目策划。跨界项目创制经验，导演式全局思维，系统项目管理与艺术审美结合。'} ] },
+  { id:'exp', num:'02', en:'Experience · 工作经历', title:'十年', sub:'跨界',
+    color:'#4338ca', big:'十年', small:'EXPERIENCE',
+    cards:[ {tag:'2025.11 — 至今', h:'北京千景互动 · AIGC 跨界制作人', p:'XR 业务线创制总负责人，主导文旅融合、VR 大空间、AR、AIGC 内容、沉浸式演艺全流程制作与导演。'},
+            {tag:'2020.03 — 2025.10', h:'君看众妙 · 项目经理', p:'全盘负责项目策研创，完成策划方案 40 余个，深度参与创制项目 10 余个，连续 3 年优秀员工。'} ] },
+  { id:'aigc', num:'03', en:'AIGC · 项目', title:'AIGC', sub:'赋能破局',
+    color:'#00632e', big:'AIGC', small:'BREAKTHROUGH',
+    cards:[ {tag:'AIGC · 2026', h:'《绮境国》系列短片', p:'运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。', img:'../images/qijingguo-cover.jpg', href:'../projects/qijingguo.html'} ] },
+  { id:'vr', num:'04', en:'VR · 大空间项目', title:'跨越', sub:'时空',
+    color:'#1e5fb8', big:'VR', small:'LARGE SPACE',
+    cards:[ {tag:'VR 大空间 · 2026', h:'《古城星语》', p:'以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。', img:'../images/guchengxingyu-cover.jpg', href:'../projects/guchengxingyu.html'},
+            {tag:'VR 大空间 · 2024', h:'《深海奇遇》', p:'全国首个中国传统文化海洋主题 VR 大空间体验产品，以《海错图》为基底。', img:'../images/shenhaiqiyu-1.jpg', href:'../projects/shenhaiqiyu.html'} ] },
+  { id:'culture', num:'05', en:'Culture · 文旅项目', title:'文旅', sub:'沉浸',
+    color:'#7000a9', big:'文旅', small:'IMMERSIVE',
+    cards:[ {tag:'沉浸演艺 · 2022', h:'《幻境2099》3.0', p:'派对式戏剧项目，深植大理文化精神，打造戏剧乌托邦。', img:'../images/huanjing2099-1.jpg', href:'../projects/huanjing2099.html'},
+            {tag:'IP 体验馆 · 2020', h:'《国家宝藏》数幻体验馆', p:'将央视《国家宝藏》IP 线下落地，以沉浸式体验文娱方式创制。', img:'../images/guojiabaozang-1.jpg', href:'../projects/guojiabaozang.html'} ] },
+  { id:'exhibition', num:'06', en:'Exhibition · 展览项目', title:'展览', sub:'叙事',
+    color:'#051DAA', big:'展览', small:'NARRATIVE',
+    cards:[ {tag:'国家级 · 2021', h:'国家话剧院院庆展', p:'以「你永远可以相信」为主题，融合 100 余部国话剧本，获习主席回信。', img:'../images/guojiahuaju-hero.jpg', href:'../projects/guojiahuaju.html'},
+            {tag:'摇滚文化 · 2019', h:'David Bowie 中国巡展', p:'以互动多媒体当代展览形式凸显个人文化效应。', img:'../images/davidbowie-hero.jpg', href:'../projects/davidbowie.html'},
+            {tag:'当代艺术 · 2018', h:'对戏国际当代艺术展', p:'北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品。', img:'../images/duixi-hero.jpg', href:'../projects/duixi.html'} ] },
+  { id:'event', num:'07', en:'Event · 晚会项目', title:'晚会', sub:'破圈',
+    color:'#b2005b', big:'晚会', small:'CROSSOVER',
+    cards:[ {tag:'央视晚会 · 2023', h:'2023 七夕晚会', p:'「音乐节+晚会+纪录片」多维跨界方案，全网热榜 124 个。', img:'../images/qixiwanhui-1.jpg', href:'../projects/qixiwanhui.html'},
+            {tag:'国家级电影节 · 2022', h:'丝绸之路国际电影节', p:'第九届丝绸之路国际电影节开幕式/颁奖盛典，央视播出。', img:'../images/sichouzhilu-1.jpg', href:'../projects/sichouzhilu.html'} ] },
+  { id:'design', num:'08', en:'Design · 设计项目', title:'设计', sub:'美学',
+    color:'#0e7490', big:'设计', small:'AESTHETIC',
+    cards:[ {tag:'品牌设计 · 2020', h:'HARMAY 话梅', p:'主视觉设计，打造时尚美学视觉体验。', img:'../images/harmay-1.jpg', href:'../projects/harmay.html'},
+            {tag:'戏剧视觉 · 2019', h:'《与神对话》', p:'主视觉设计，以艺术化视觉语言传达戏剧内涵。', img:'../images/yushenduihua-1.jpg', href:'../projects/yushenduihua.html'} ] },
+  { id:'skills', num:'09', en:'Skills · 专业技能', title:'复合', sub:'工具箱',
+    color:'#051DAA', big:'技能', small:'TOOLBOX',
+    cards:[ {tag:'DESIGN', h:'设计软件', p:'Photoshop 95% · Illustrator 90% · SketchUp 85% · Unreal Engine 80% · Blender 75%'},
+            {tag:'AI', h:'AI 工具', p:'Agent/大模型应用 90% · AIGC 文图视听全流程 92% · 即梦/可灵 88% · Midjourney/SD 85%'} ] },
+  { id:'edu', num:'10', en:'Honors · 教育与荣誉', title:'学院', sub:'与认可',
+    color:'#4338ca', big:'荣誉', small:'RECOGNITION',
+    cards:[ {tag:'EDUCATION', h:'天津师范大学 · 环境艺术设计', p:'本科 · 2013—2017 · 学生会主席 · 校园播音员。国家文物局研修班优秀学员。'},
+            {tag:'AWARDS 2026', h:'AIGC 奖项', p:'第四届上海国际 AIGC 创作大赛最佳国潮创意奖 · 2026 米兰国际艺术设计奖金奖 · HKAIDA 香港 AI 艺术创作大赛银奖。'} ] },
+  { id:'contact', num:'11', en:'Contact · 联系合作', title:'一起', sub:'创造',
+    color:'#b03400', big:'联系', small:'LET\'S CREATE',
+    cards:[ {tag:'CONTACT', h:'开放合作中', p:'微信 w01343962857 · 手机 18600685715 · 坐标 中国北京。以 AIGC 赋能创意破局，用跨界思维落地创造。'} ] },
+];
+
+/* 指数曲线采样（来自 Shopify --curve-x）：决定卡片横向卷曲位置 */
+const CURVE_X = [0, 0.4448, 0.6065, 0.7182, 0.8022, 0.8669, 0.9166, 0.9537, 0.9796, 0.9949, 1.0];
+/* 11 段流动色板（滚动时背景色平滑过渡，蓝→靛→紫→品红→橙→绿→青） */
+const FLOW_COLORS = ['#051daa','#1e5fb8','#4338ca','#7000a9','#8b0078','#b2005b','#b03400','#00632e','#0e7490','#4338ca','#b03400'];
+const N = SECTIONS.length;
+
+/* ============================================================
+   工具
+   ============================================================ */
+const $ = s=>document.querySelector(s);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hexToRgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function rgbStr(r,g,b,a=1){return `rgba(${r|0},${g|0},${b|0},${a})`}
+function lerpColor(c1,c2,t){const a=hexToRgb(c1),b=hexToRgb(c2);return [lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]}
+
+/* ============================================================
+   画布与尺寸
+   ============================================================ */
+const bg = $('#bgCanvas'), fg = $('#fgCanvas');
+const bgx = bg.getContext('2d'), fgx = fg.getContext('2d');
+let W=0, H=0, DPR=Math.min(window.devicePixelRatio||1, 2);
+function resize(){
+  W=window.innerWidth; H=window.innerHeight;
+  [bg,fg].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px'});
+  bgx.setTransform(DPR,0,0,DPR,0,0); fgx.setTransform(DPR,0,0,DPR,0,0);
+}
+resize(); window.addEventListener('resize',resize);
+
+/* 透视几何：消失点在屏幕中上部 */
+function vp(){return {x:W*0.5, y:H*0.40}}
+/* 深度 z(0=近底,1=远) -> 屏幕 y */
+function zToY(z){const v=vp(); return v.y + (H - v.y)*(1-z)}
+/* 深度 -> 缩放 */
+function zToScale(z){return 0.12 + 0.88*Math.pow(1-clamp(z,0,1), 1.1)}
+
+/* ============================================================
+   颜色插值（当前段色）
+   ============================================================ */
+function colorAt(progress){
+  // progress 0..1 over all sections — 用流动色板平滑插值
+  const pos = progress * (N-1);
+  const i = Math.floor(pos); const t = pos - i;
+  if(i>=N-1) return hexToRgb(FLOW_COLORS[N-1]);
+  return lerpColor(FLOW_COLORS[i], FLOW_COLORS[Math.min(i+1,N-1)], smooth(t));
+}
+function smooth(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+let curColor=[5,29,170];
+
+/* ============================================================
+   生成左侧目录 + 卡片 DOM
+   ============================================================ */
+const sidenav=$('#sidenav');
+SECTIONS.forEach((s,i)=>{
+  const d=document.createElement('div'); d.className='item'; d.dataset.i=i;
+  d.innerHTML=`<span class="num">${s.num}</span><span class="dot"></span><span>${s.id.toUpperCase()}</span>`;
+  sidenav.appendChild(d);
+});
+const blocksEl=$('#blocks');
+const blockEls=[];
+SECTIONS.forEach((s,i)=>{
+  const wrap=document.createElement('div'); wrap.className='block'; wrap.dataset.i=i;
+  const cards=s.cards.map(c=>`
+    <div class="card" style="margin-bottom:${s.cards.length>1?14:0}px">
+      ${c.img?`<div class="thumb" style="background-image:url('${c.img}')"></div>`:''}
+      <div class="tag">${c.tag}</div>
+      <h4>${c.h}</h4>
+      <p>${c.p}</p>
+      ${c.href?`<a class="cta" href="${c.href}" target="_blank">了解更多 →</a>`:''}
+    </div>`).join('');
+  wrap.innerHTML=cards;
+  blocksEl.appendChild(wrap); blockEls.push(wrap);
+});
+
+/* ============================================================
+   Hero 节点网络图（canvas 2D 力导向简化版）
+   ============================================================ */
+const nodes=[];
+const NODE_R=150; // 布局半径基数
+function initNodes(){
+  const cx=W*0.55, cy=H*0.5;
+  SECTIONS.forEach((s,i)=>{
+    const ang = (i/N)*Math.PI*2 - Math.PI/2;
+    const r = 160 + (i%3)*90 + Math.random()*55;
+    nodes.push({
+      i, x:cx+Math.cos(ang)*r, y:cy+Math.sin(ang)*r,
+      vx:0, vy:0, label:s.id, num:s.num, color:s.color,
+      baseR:r, ang, cx, cy,
+      phase:Math.random()*Math.PI*2,
+      cardImg:s.cards[0]?.img
+    });
+  });
+}
+initNodes();
+window.addEventListener('resize',()=>{const cx=W*0.55,cy=H*0.5;nodes.forEach((n,i)=>{n.cx=cx;n.cy=cy;n.x=cx+Math.cos(n.ang)*n.baseR;n.y=cy+Math.sin(n.ang)*n.baseR})});
+
+let heroT=0;
+function drawHero(time){
+  heroT=time;
+  bgx.clearRect(0,0,W,H);
+  // 背景黑
+  bgx.fillStyle='#05050a'; bgx.fillRect(0,0,W,H);
+  // 星点
+  for(let i=0;i<60;i++){const sx=(i*97.3)%W, sy=(i*53.7)%H; const a=0.15+0.25*Math.abs(Math.sin(time*0.0005+i));bgx.fillStyle=`rgba(120,180,255,${a})`;bgx.fillRect(sx,sy,1.5,1.5)}
+  // 连线
+  nodes.forEach((a,ai)=>{
+    nodes.forEach((b,bi)=>{
+      if(bi<=ai)return;
+      const dx=b.x-a.x, dy=b.y-a.y; const d=Math.hypot(dx,dy);
+      if(d<380){
+        const al=clamp(1-d/380,0,1)*0.4;
+        bgx.strokeStyle=`rgba(120,200,220,${al})`; bgx.lineWidth=0.6;
+        bgx.beginPath(); bgx.moveTo(a.x,a.y); bgx.lineTo(b.x,b.y); bgx.stroke();
+      }
+    });
+  });
+  // 中心节点 + 放射线
+  const cx=W*0.55, cy=H*0.5;
+  const pulse=0.5+0.5*Math.sin(time*0.003);
+  nodes.forEach(n=>{
+    const dx=n.x-cx, dy=n.y-cy;
+    bgx.strokeStyle=`rgba(80,220,180,${0.1+0.2*pulse})`; bgx.lineWidth=0.8;
+    bgx.beginPath(); bgx.moveTo(cx,cy); bgx.lineTo(n.x,n.y); bgx.stroke();
+  });
+  bgx.fillStyle=`rgba(80,220,180,${0.6+0.4*pulse})`;
+  bgx.beginPath(); bgx.arc(cx,cy,3+pulse*2,0,Math.PI*2); bgx.fill();
+  // 节点
+  nodes.forEach((n,i)=>{
+    const r=4+1.5*Math.sin(time*0.004+n.phase);
+    // 卡片缩略图
+    if(n.cardImg){
+      bgx.save();
+      bgx.globalAlpha=0.9;
+      bgx.fillStyle='#fff';
+      bgx.fillRect(n.x+8, n.y-22, 30, 22);
+      bgx.fillStyle='#0a0a0a'; bgx.fillRect(n.x+9,n.y-21,28,18);
+      bgx.restore();
+    }
+    bgx.shadowColor=n.color; bgx.shadowBlur=10;
+    bgx.fillStyle='#5eead4';
+    bgx.beginPath(); bgx.arc(n.x,n.y,r,0,Math.PI*2); bgx.fill();
+    bgx.shadowBlur=0;
+    bgx.fillStyle='rgba(255,255,255,0.85)'; bgx.font='11px Inter'; bgx.textAlign='left';
+    bgx.fillText(n.label, n.x+8, n.y+4);
+  });
+}
+
+/* ============================================================
+   3D 世界：背景 canvas（地面透视 + 网格 + CAD 标注 + 线框远景）
+   ============================================================ */
+function drawWorld(time, camZ, color){
+  const [cr,cg,cb]=color;
+  bgx.clearRect(0,0,W,H);
+  // 背景：上深下亮的段色渐变
+  const v=vp();
+  const grad=bgx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, rgbStr(cr*0.25, cg*0.25, cb*0.4));
+  grad.addColorStop(0.45, rgbStr(cr*0.6, cg*0.6, cb*0.75));
+  grad.addColorStop(0.6, rgbStr(cr, cg, cb));
+  grad.addColorStop(1, rgbStr(Math.min(255,cr+25), Math.min(255,cg+25), Math.min(255,cb+25)));
+  bgx.fillStyle=grad; bgx.fillRect(0,0,W,H);
+
+  // 地平线光晕
+  const hg=bgx.createRadialGradient(v.x,v.y,10,v.x,v.y,W*0.7);
+  hg.addColorStop(0,`rgba(255,255,255,${0.05+0.03*Math.sin(time*0.001)})`);
+  hg.addColorStop(1,'rgba(255,255,255,0)');
+  bgx.fillStyle=hg; bgx.fillRect(0,0,W,H);
+
+  // 地面透视网格
+  drawGrid(camZ, color);
+  // CAD 标注
+  drawCAD(camZ, time, color);
+  // 远景线框
+  drawWireframe(camZ, time, color);
+}
+
+function drawGrid(camZ, color){
+  const v=vp();
+  bgx.save();
+  bgx.beginPath();
+  bgx.moveTo(0,H); bgx.lineTo(v.x-W*2, v.y); bgx.lineTo(v.x+W*2, v.y); bgx.lineTo(W,H); bgx.closePath();
+  bgx.clip();
+  const [cr,cg,cb]=color;
+  const lines=14;
+  // 横网格（汇聚到 VP）— 随 camZ 滚动
+  const offset=(camZ*2)%1;
+  for(let i=0;i<=lines;i++){
+    const zz=((i/lines)+offset)%1;
+    const y=zToY(zz);
+    bgx.strokeStyle=`rgba(255,255,255,${0.10+0.32*(1-zz)})`;
+    bgx.lineWidth= i%5===0?1.2:0.5;
+    bgx.beginPath(); bgx.moveTo(0,y); bgx.lineTo(W,y); bgx.stroke();
+  }
+  // 竖网格（从底部两端向 VP 汇聚）
+  const vlines=16;
+  for(let i=-vlines;i<=vlines;i++){
+    const bx=v.x + i*(W*0.09);
+    bgx.strokeStyle=`rgba(255,255,255,${0.08+0.16*(1-Math.abs(i)/vlines)})`;
+    bgx.lineWidth=0.5;
+    bgx.beginPath(); bgx.moveTo(bx,H); bgx.lineTo(v.x,v.y); bgx.stroke();
+  }
+  bgx.restore();
+}
+
+function drawCAD(camZ, time, color){
+  const v=vp();
+  const [cr,cg,cb]=color;
+  fgx.clearRect(0,0,W,H);
+  fgx.save();
+  fgx.font='10px JetBrains Mono, monospace';
+  fgx.fillStyle='rgba(255,255,255,0.7)';
+  // 左侧尺寸数字（沿坡道）
+  const labels=['1000','2000','2500','3500','4500','5500','6000'];
+  for(let i=0;i<labels.length;i++){
+    const zz=(i/labels.length + camZ*0.5)%1;
+    const y=zToY(zz); const sc=zToScale(zz);
+    fgx.globalAlpha=clamp(sc*1.2,0,1);
+    fgx.font=`${Math.max(8,11*sc)}px JetBrains Mono`;
+    fgx.fillText(labels[i], 84, y);
+    fgx.fillText((5000+i*500)+'', W-60, y);
+  }
+  // 公式标注
+  fgx.globalAlpha=0.4;
+  fgx.font='10px JetBrains Mono';
+  fgx.fillText('y = f(x)·cos(ux) + p', 80, H-90);
+  fgx.fillText('y = Σ sin(f(t))', W-150, H-70);
+  fgx.fillText('Δx', 80, H-50);
+  fgx.fillText('z(t)', W-70, H-50);
+  // 顶部节点标签（当前段高亮）
+  const curI=Math.round(camZ*(N-1));
+  fgx.globalAlpha=0.9;
+  fgx.fillStyle='rgba(255,255,255,0.8)';
+  fgx.font='bold 12px Inter';
+  fgx.textAlign='center';
+  fgx.fillText(SECTIONS[clamp(curI,0,N-1)].en, v.x, 80);
+  fgx.textAlign='left';
+  fgx.restore();
+}
+
+function drawWireframe(camZ, time, color){
+  // 远景线框建筑（地平线附近，左右两侧）
+  const v=vp();
+  bgx.save();
+  bgx.strokeStyle='rgba(255,255,255,0.18)'; bgx.lineWidth=0.7;
+  const drawBox=(x,y,w,h,sc)=>{
+    bgx.beginPath();
+    bgx.rect(x,y,w*sc,h*sc);
+    // 侧面
+    bgx.moveTo(x,y); bgx.lineTo(x+w*sc*0.4, y-h*sc*0.4);
+    bgx.moveTo(x+w*sc,y); bgx.lineTo(x+w*sc*1.4, y-h*sc*0.4);
+    bgx.moveTo(x+w*sc*0.4,y-h*sc*0.4); bgx.lineTo(x+w*sc*1.4,y-h*sc*0.4);
+    bgx.moveTo(x+w*sc*0.4,y-h*sc*0.4); bgx.lineTo(x+w*sc*0.4,y+h*sc-h*sc*0.4);
+    bgx.moveTo(x+w*sc*1.4,y-h*sc*0.4); bgx.lineTo(x+w*sc*1.4,y+h*sc-h*sc*0.4);
+    bgx.moveTo(x+w*sc*1.4,y+h*sc-h*sc*0.4); bgx.lineTo(x+w*sc,y+h*sc);
+    bgx.stroke();
+  };
+  for(let k=0;k<3;k++){
+    const zz=0.15+k*0.12; const sc=zToScale(zz)*1.4; const y=zToY(zz);
+    drawBox(60+k*90, y-60*sc, 70, 50, sc);
+    drawBox(W-130-k*90, y-50*sc, 60, 40, sc);
+  }
+  // 线框多面体（右上）
+  bgx.strokeStyle='rgba(255,255,255,0.22)';
+  const ex=W-70, ey=150, er=26+4*Math.sin(time*0.001);
+  bgx.beginPath();
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const x=ex+Math.cos(a)*er,y=ey+Math.sin(a)*er; i===0?bgx.moveTo(x,y):bgx.lineTo(x,y)}
+  bgx.closePath();
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;bgx.moveTo(ex,ey);bgx.lineTo(ex+Math.cos(a)*er,ey+Math.sin(a)*er)}
+  bgx.stroke();
+  bgx.restore();
+}
+
+/* ============================================================
+   DOM 卡片 + 大标题位置计算（2.5D 投影）
+   ============================================================ */
+function layoutBlocks(camZ, color){
+  const v=vp();
+  const groundHalf = W*0.16;
+  const SPREAD = H*0.92;   // rel=±1 时的纵向位移
+  const SCALE_K = 2.4;     // 透视缩放强度
+  let activeIdx=0, activeRel=1e9;
+  blockEls.forEach((el,i)=>{
+    const di = i/(N-1);
+    const rel = di - camZ;          // 0 = 该 block 正对屏幕中心
+    const y = v.y + rel * SPREAD;
+    const sc = 1/(1 + Math.abs(rel)*SCALE_K);
+    const curve = CURVE_X[i] ?? di;
+    const gx = (curve - 0.5) * 2 * groundHalf;
+    const screenX = v.x + gx * (0.35 + 0.65*sc);
+    const op = clamp(1 - Math.abs(rel)*1.05, 0, 1);
+    el.style.transform=`translate(${screenX-W/2}px, ${y-H/2}px) scale(${sc})`;
+    el.style.opacity=op;
+    el.style.zIndex = Math.round((1-rel)*1000);
+    if(Math.abs(rel)<Math.abs(activeRel)){activeRel=rel; activeIdx=i}
+  });
+  // 大标题：跟随 active block，悬于其上方
+  const s=SECTIONS[activeIdx];
+  const di=activeIdx/(N-1), rel=di-camZ;
+  const y=v.y+rel*SPREAD, sc=1/(1+Math.abs(rel)*SCALE_K);
+  const curve=CURVE_X[activeIdx]??di;
+  const sx=v.x+(curve-0.5)*2*groundHalf*(0.35+0.65*sc);
+  const bt=$('#bigtitle');
+  bt.innerHTML=`<small>${s.small}</small>${s.big}`;
+  const ts=clamp(sc*1.15,0.22,1);
+  bt.style.transform=`translate(${sx-W/2}px, ${y-H/2-190*ts}px) scale(${ts})`;
+  bt.style.opacity=clamp(1-Math.abs(activeRel)*1.7,0,1);
+  $('#seclabel').textContent=`${s.num} / ${s.en}`;
+  $('#seclabel').style.transform=`translate(${sx-W/2}px, ${y-H/2-250*ts}px)`;
+  $('#seclabel').style.opacity=clamp(1-Math.abs(activeRel)*1.7,0,1);
+  // 左侧目录高亮
+  document.querySelectorAll('.sidenav .item').forEach((it,i)=>it.classList.toggle('active',i===activeIdx));
+  // 竖排标题
+  $('#vtitle span').textContent=s.big;
+  // 顶栏 logo 色
+  document.documentElement.style.setProperty('--bg', rgbStr(color[0],color[1],color[2]));
+  $('#brandlogo').style.background=rgbStr(color[0],color[1],color[2]);
+  return activeIdx;
+}
+
+/* ============================================================
+   滚动驱动渲染（scroll 即时渲染，不依赖 rAF，避免后台标签节流）
+   ============================================================ */
+const SCROLL_RANGE = ()=> document.documentElement.scrollHeight - window.innerHeight;
+const computeProgress = ()=> clamp(window.scrollY / (SCROLL_RANGE()||1), 0, 1);
+// 给页面足够滚动高度
+document.body.style.height=(window.innerHeight*10)+'px';
+window.addEventListener('resize',()=>document.body.style.height=(window.innerHeight*10)+'px');
+
+/* ============================================================
+   主渲染
+   ============================================================ */
+let mode='hero'; // hero | world
+function render(time){
+  const progress=computeProgress();
+  if(progress<0.06){
+    mode='hero';
+    drawHero(time);
+    document.body.style.background='#05050a';
+    $('#blocks').style.opacity=0;
+    $('#bigtitle').style.opacity=0;
+    $('#vtitle').style.opacity=0;
+    $('#heroSide').style.opacity=1;
+    fgx.clearRect(0,0,W,H);
+  } else {
+    mode='world';
+    const wp=clamp((progress-0.06)/0.94,0,1);
+    curColor=colorAt(wp);
+    document.body.style.background=rgbStr(curColor[0]*0.12,curColor[1]*0.12,curColor[2]*0.18);
+    drawWorld(time, wp, curColor);
+    layoutBlocks(wp, curColor);
+    const fadeIn=clamp((progress-0.06)/0.05,0,1);
+    $('#blocks').style.opacity=fadeIn;
+    $('#bigtitle').style.opacity=fadeIn;
+    $('#vtitle').style.opacity=fadeIn*0.9;
+    $('#heroSide').style.opacity=clamp(1-(progress-0.02)/0.04,0,1);
+  }
+}
+// 滚动即时渲染（核心：rAF 被节流时仍能更新场景）
+window.addEventListener('scroll',()=>render(performance.now()),{passive:true});
+// rAF 兜底：驱动粒子动画 + 无滚动时的刷新
+function loop(time){ render(time); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+render(performance.now());
+
+/* 调试参数 ?shot=0.46：加载后自动滚动到指定进度（供 headless 截图，线上无害） */
+(()=>{ const s=new URLSearchParams(location.search).get('shot'); if(s==null)return; const p=parseFloat(s); if(isNaN(p))return; const go=()=>{ try{ const r=SCROLL_RANGE(); window.scrollTo(0, Math.round(p*r)); render(performance.now()); document.title='shot ok '+window.scrollY; }catch(e){ document.title='shot ERR '+e.message; } }; window.addEventListener('load',()=>{ go(); setTimeout(go,500); setTimeout(go,1200); requestAnimationFrame(go); }); })();
+
+/* 点击目录跳转 */
+sidenav.addEventListener('click',e=>{
+  const it=e.target.closest('.item'); if(!it)return;
+  const i=+it.dataset.i;
+  const range=SCROLL_RANGE();
+  const target=(0.06 + (i/(N-1))*0.94)*range;
+  window.scrollTo({top:target,behavior:'smooth'});
+});
+</script>
+</body>
+</html>
