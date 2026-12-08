@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="author" content="汪佩宗">
+<meta name="description" content="汪佩宗 — AIGC 跨界制作人 / 导演 / 沉浸式项目策划。">
+<meta name="theme-color" content="#051DAA">
+<title>汪佩宗 WANG PEIZONG — 倾斜叙事版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#051DAA;
+  --bg2:#04157a;
+  --ink:#fff;
+  --ink-2:rgba(255,255,255,.7);
+  --ink-3:rgba(255,255,255,.5);
+  --muted:rgba(255,255,255,.42);
+  --card:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.12);
+  --line-strong:rgba(255,255,255,.28);
+  --accent:#5eead4;
+  --gold:#d8b25a;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --sans:"Inter","Noto Sans SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+body.entered{overflow:auto}
+.shot *,.shot *::before,.shot *::after{transition:none!important;animation:none!important}
+.shot #cover{display:none!important}
+.shot body{overflow:hidden!important}
+.shot .panel{transform:none!important;opacity:1!important;filter:none!important}
+.shot .stage{opacity:1!important;transform:none!important}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* ===== 透视地面网格背景 ===== */
+.grid-floor{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.grid-floor::before{content:"";position:absolute;left:50%;bottom:-30%;width:240%;height:160%;
+  transform:translateX(-50%) rotateX(68deg);
+  background-image:
+    linear-gradient(rgba(94,234,212,.22) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(94,234,212,.22) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 100%);
+}
+.grid-floor::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 100%,rgba(94,234,212,.12),transparent 60%);}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,29,170,.5) 0%,transparent 25%,transparent 70%,rgba(5,29,170,.85) 100%);}
+
+/* ===== 顶部导航 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;height:50px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;z-index:60;background:rgba(5,29,170,.6);backdrop-filter:blur(10px);
+  border-bottom:0.67px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:#fff;letter-spacing:.14px}
+.brand .mark{width:18px;height:18px;color:#fff}
+.nav-mid{display:flex;gap:30px;align-items:center}
+.nav-mid a{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px;transition:opacity .2s}
+.nav-mid a:hover{opacity:.6}
+.nav-right{display:flex;align-items:center;gap:26px}
+.domain{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px}
+.btn-pill{background:#fff;color:#000;border:none;border-radius:9999px;padding:0 14px;height:32px;
+  display:inline-flex;align-items:center;font-size:14px;font-weight:500;letter-spacing:.14px;cursor:pointer;font-family:var(--sans)}
+.btn-pill:hover{opacity:.88}
+
+/* ===== 左侧目录 ===== */
+.side{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:55;
+  font-family:var(--mono);font-size:11px;font-weight:300}
+.side ul{list-style:none;display:flex;flex-direction:column;gap:14px}
+.side li{display:flex;align-items:center;gap:10px;color:var(--ink-3);cursor:pointer;transition:color .3s;white-space:nowrap}
+.side li::before{content:"";width:0;height:0;border-top:3px solid transparent;border-bottom:3px solid transparent;
+  border-left:5px solid transparent;transition:border-left-color .3s}
+.side li.on{color:#fff}
+.side li.on::before{border-left-color:var(--accent)}
+
+/* ===== 封面 ===== */
+#cover{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;transition:transform 1.2s cubic-bezier(.76,0,.24,1),opacity 1s ease .15s;
+  transform-origin:50% 0%;will-change:transform,opacity}
+.cover-h{font-family:var(--sans);font-weight:800;font-size:clamp(4rem,14vw,13rem);line-height:.86;
+  letter-spacing:-.03em;text-align:center;position:relative;z-index:2;
+  background:linear-gradient(180deg,#fff 0%,#cfe9ff 55%,#7fb8ff 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.cover-sub{font-size:clamp(14px,1.6vw,20px);color:var(--ink-3);letter-spacing:.3em;text-transform:uppercase;
+  margin-top:22px;text-align:center;position:relative;z-index:2}
+.cover-desc{font-size:clamp(15px,1.5vw,18px);color:var(--ink-2);max-width:520px;text-align:center;margin-top:26px;line-height:1.6;position:relative;z-index:2}
+.play-btn{margin-top:44px;width:96px;height:96px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.04);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:.35s;position:relative;z-index:2}
+.play-btn:hover{transform:scale(1.08);border-color:var(--accent)}
+.play-btn::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid rgba(94,234,212,.5);animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.85);opacity:.6}100%{transform:scale(1.5);opacity:0}}
+.play-btn .tri{width:0;height:0;border-style:solid;border-width:14px 0 14px 24px;border-color:transparent transparent transparent var(--accent);margin-left:6px;filter:drop-shadow(0 0 8px rgba(94,234,212,.7))}
+.cover-hint{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.1em;z-index:2}
+body.entered #cover{transform:perspective(1600px) rotateX(78deg) translateZ(-720px) translateY(-8%) scale(.92);opacity:0;pointer-events:none}
+
+/* ===== 3D 舞台 ===== */
+.stage-wrap{position:relative;z-index:2;perspective:1300px;perspective-origin:50% 38%;padding-top:0}
+.stage{transform-style:preserve-3d;opacity:0;transform:translateY(50px);transition:opacity 1s ease .3s,transform 1s ease .3s}
+body.entered .stage{opacity:1;transform:none}
+
+.panel{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:90px 60px;
+  transform-style:preserve-3d;will-change:transform,opacity;transition:filter .3s}
+.panel-inner{width:100%;max-width:1180px;transform-style:preserve-3d}
+.plabel{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;font-weight:300;
+  color:var(--accent);letter-spacing:.18em;text-transform:uppercase;margin-bottom:22px}
+.plabel::before{content:"";width:30px;height:1px;background:var(--accent)}
+.ptitle{font-family:var(--sans);font-weight:800;font-size:clamp(3rem,10vw,9.5rem);line-height:.85;
+  letter-spacing:-.03em;margin-bottom:28px}
+.ptitle .stroke{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.5)}
+.plead{font-size:clamp(16px,1.7vw,20px);color:var(--ink-2);max-width:680px;line-height:1.65;margin-bottom:36px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+
+/* 卡片 */
+.card{background:var(--card);border:0.67px solid var(--line);backdrop-filter:blur(6px);transition:.3s;overflow:hidden}
+.card:hover{border-color:var(--line-strong);background:rgba(255,255,255,.1)}
+.card .thumb{aspect-ratio:16/10;background-size:cover;background-position:center;border-bottom:0.67px solid var(--line)}
+.card .body{padding:18px 20px 20px}
+.card .tag{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-bottom:8px}
+.card h4{font-size:18px;font-weight:600;margin-bottom:8px;line-height:1.35}
+.card p{font-size:14px;color:var(--ink-3);line-height:1.6;margin-bottom:12px}
+.card .cta{font-size:13px;color:var(--ink-2);border-bottom:0.9px solid currentColor;padding-bottom:1px;display:inline-block}
+
+/* 关于/经历等信息面板 */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.info-card{background:var(--card);border:0.67px solid var(--line);backdrop-filter:blur(6px);padding:28px}
+.info-card h3{font-size:15px;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:18px;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px}
+.kv .k{color:var(--ink-3)}
+.kv .v{color:var(--ink)}
+.tl{border-top:0.67px solid var(--line)}
+.tl-row{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:16px 0;border-bottom:0.67px solid var(--line)}
+.tl-date{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:3px}
+.tl-row h4{font-size:17px;font-weight:600;margin-bottom:4px}
+.tl-role{color:var(--accent);font-size:13px;font-weight:600;margin-bottom:6px}
+.tl-row p{font-size:13.5px;color:var(--ink-2);line-height:1.6}
+.skill-row{margin-bottom:13px}
+.skill-row .nm{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}
+.skill-row .nm .pct{color:var(--ink-3);font-family:var(--mono)}
+.bar{height:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#fff);transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.panel.active .bar i{transform:scaleX(1)}
+.honor-row{display:flex;gap:12px;padding:11px 0;border-bottom:0.67px solid var(--line);align-items:flex-start}
+.honor-row .bdg{font-family:var(--mono);font-size:10px;padding:3px 9px;background:rgba(94,234,212,.1);color:var(--accent);border:1px solid rgba(94,234,212,.3);white-space:nowrap;margin-top:2px}
+.honor-row h5{font-size:14px;font-weight:600}
+.honor-row p{font-size:12px;color:var(--ink-3)}
+.ct-big{font-size:clamp(2rem,6vw,5rem);font-weight:800;line-height:1;margin-bottom:24px}
+.ct-info{font-size:18px;color:var(--ink-2);line-height:2}
+
+/* 版本切换 */
+.verswitch{position:fixed;right:18px;bottom:16px;z-index:70;display:flex;gap:6px;
+  background:rgba(5,29,170,.75);backdrop-filter:blur(8px);padding:5px;border:0.67px solid var(--line)}
+.verswitch a{font-size:12px;padding:5px 11px;border:0.67px solid var(--line);color:var(--ink-2);transition:.2s}
+.verswitch a:hover{color:#fff;border-color:#fff}
+.verswitch a.cur{background:#fff;color:var(--bg);border-color:#fff;font-weight:600}
+.scroll-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:58;font-family:var(--mono);
+  font-size:11px;color:var(--ink-3);letter-spacing:.12em;display:none}
+body.entered .scroll-hint{display:block;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate(-50%,0);opacity:.5}50%{transform:translate(-50%,6px);opacity:1}}
+
+@media(max-width:900px){
+  .side{display:none}
+  .panel{padding:90px 22px}
+  .two-col{grid-template-columns:1fr}
+  .nav-mid{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="grid-floor"></div>
+<div class="vignette"></div>
+
+<!-- 封面 -->
+<div id="cover">
+  <div class="cover-h">汪佩宗<br><span style="font-size:.55em;letter-spacing:.04em;font-weight:700">WANG&nbsp;PEIZONG</span></div>
+  <div class="cover-sub">AIGC · XR · IMMERSIVE</div>
+  <div class="cover-desc">以 AIGC 赋能创意破局，用跨界思维落地创造 —— VR/MR 沉浸、AIGC 视频、数字艺术、展览策划、文旅融合。</div>
+  <div class="play-btn" id="enterBtn"><span class="tri"></span></div>
+  <div class="cover-hint">点击进入 · 向上滚动浏览</div>
+</div>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <a class="brand" href="#" id="brandHome">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12a2 2 0 0 1 2 2v14l-5-3-3 3-3-3-5 3V5a2 2 0 0 1 2-2z"/></svg>
+    汪佩宗&nbsp;·&nbsp;Fall '26
+  </a>
+  <nav class="nav-mid">
+    <a href="#" data-jump="about">关于</a>
+    <a href="#" data-jump="exp">经历</a>
+    <a href="#" data-jump="work">作品</a>
+    <a href="#" data-jump="skills">技能</a>
+  </nav>
+  <div class="nav-right">
+    <span class="domain">wangpeizong.com</span>
+    <a class="btn-pill" href="#" data-jump="contact">联系合作</a>
+  </div>
+</header>
+
+<!-- 左侧目录 -->
+<aside class="side"><ul id="sideNav">
+  <li data-jump="about">关于我 <span style="margin-left:auto;color:var(--muted)">01</span></li>
+  <li data-jump="exp">工作经历 <span style="margin-left:auto;color:var(--muted)">02</span></li>
+  <li data-jump="aigc">AIGC 项目 <span style="margin-left:auto;color:var(--muted)">03</span></li>
+  <li data-jump="vr">VR 项目 <span style="margin-left:auto;color:var(--muted)">04</span></li>
+  <li data-jump="culture">文旅项目 <span style="margin-left:auto;color:var(--muted)">05</span></li>
+  <li data-jump="exhibition">展览项目 <span style="margin-left:auto;color:var(--muted)">06</span></li>
+  <li data-jump="event">晚会项目 <span style="margin-left:auto;color:var(--muted)">07</span></li>
+  <li data-jump="design">设计项目 <span style="margin-left:auto;color:var(--muted)">08</span></li>
+  <li data-jump="skills">专业技能 <span style="margin-left:auto;color:var(--muted)">09</span></li>
+  <li data-jump="edu">教育荣誉 <span style="margin-left:auto;color:var(--muted)">10</span></li>
+  <li data-jump="contact">联系合作 <span style="margin-left:auto;color:var(--muted)">11</span></li>
+</ul></aside>
+
+<div class="scroll-hint">SCROLL ↑ 向上拖动浏览</div>
+
+<!-- 3D 舞台 -->
+<div class="stage-wrap"><div class="stage" id="stage">
+
+  <!-- 01 关于 -->
+  <section class="panel" id="about"><div class="panel-inner">
+    <div class="plabel">01 / About · 关于我</div>
+    <h2 class="ptitle">跨界<br><span class="stroke">制作者。</span></h2>
+    <p class="plead">AIGC 跨界制作人 / 导演 / 沉浸式项目策划。跨界项目创制经验，导演式全局思维，系统项目管理与艺术审美的结合。</p>
+    <div class="two-col">
+      <div class="info-card"><h3>个人信息</h3>
+        <div class="kv">
+          <div class="k">出生年月</div><div class="v">1992年12月</div>
+          <div class="k">政治面貌</div><div class="v">中共党员</div>
+          <div class="k">民族</div><div class="v">满族</div>
+          <div class="k">学历</div><div class="v">本科</div>
+          <div class="k">毕业院校</div><div class="v">天津师范大学 / 环境艺术设计</div>
+          <div class="k">其他</div><div class="v">国家文物局研修班优秀学员 / 唐山文旅集团创研院研究员</div>
+        </div>
+      </div>
+      <div class="info-card"><h3>个人优势</h3>
+        <div style="display:flex;flex-direction:column;gap:13px">
+          <div><b style="color:var(--accent)">01</b> 跨界项目创制经验 — AIGC/XR/艺术装置/沉浸演艺/文旅夜游多品类实战</div>
+          <div><b style="color:var(--accent)">02</b> 系统项目思维「逻辑哥」— 甘特式管控，全能项目制作人</div>
+          <div><b style="color:var(--accent)">03</b> 导演式全局思维 — 导演出身，把控整体叙事</div>
+          <div><b style="color:var(--accent)">04</b> 艺术审美 — 设计专业 + 艺术展背景，把控美学调性</div>
+          <div><b style="color:var(--accent)">05</b> 高效述案沟通 — 真诚有逻辑，擅长方案汇报</div>
+          <div><b style="color:var(--accent)">06</b> 共情统筹管理 — 诉求快速落地，柔性且有原则</div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 02 经历 -->
+  <section class="panel" id="exp"><div class="panel-inner">
+    <div class="plabel">02 / Experience · 工作经历</div>
+    <h2 class="ptitle">十年<br><span class="stroke">跨界。</span></h2>
+    <div class="tl">
+      <div class="tl-row"><div class="tl-date">2025.11 — 至今</div><div><h4>北京千景互动科技有限公司</h4><div class="tl-role">AIGC 跨界制作人 / 导演 / 沉浸式项目策划</div><p>XR 业务线创制总负责人，主导文旅融合、VR 大空间、AR、AIGC 内容、沉浸式演艺等项目的全流程制作与导演，以导演视角统筹全周期闭环。</p></div></div>
+      <div class="tl-row"><div class="tl-date">2020.03 — 2025.10</div><div><h4>君看众妙（天津）文化传媒有限公司</h4><div class="tl-role">项目经理 / 主管</div><p>全盘负责项目策研创，完成策划方案 40 余个，深度参与创制项目 10 余个，连续 3 年优秀员工。</p></div></div>
+      <div class="tl-row"><div class="tl-date">2019.03 — 2020.03</div><div><h4>北京乐都展陈科技有限公司</h4><div class="tl-role">项目经理 / 主管</div><p>负责项目策划与设计、项目管理、项目汇报、执行与复盘，协管设计及项目部。</p></div></div>
+      <div class="tl-row"><div class="tl-date">2018.03 — 2019.03</div><div><h4>繁星当代艺术中心</h4><div class="tl-role">展览策划与设计</div><p>「对戏国际当代艺术展」获得北京文化艺术基金，负责展览策划、设计、文案、艺术家沟通全流程。</p></div></div>
+    </div>
+  </div></section>
+
+  <!-- 03 AIGC -->
+  <section class="panel" id="aigc"><div class="panel-inner">
+    <div class="plabel">03 / Work · AIGC 项目</div>
+    <h2 class="ptitle">AIGC<br><span class="stroke">赋能破局。</span></h2>
+    <p class="plead">运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。</p>
+    <div class="pgrid">
+      <a class="card" href="../projects/qijingguo.html"><div class="thumb" style="background-image:url('../images/qijingguo-cover.jpg')"></div><div class="body"><div class="tag">AIGC · 2026</div><h4>《绮境国》系列短片</h4><p>运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 04 VR -->
+  <section class="panel" id="vr"><div class="panel-inner">
+    <div class="plabel">04 / Work · VR 大空间项目</div>
+    <h2 class="ptitle">跨越<br><span class="stroke">时空。</span></h2>
+    <div class="pgrid">
+      <a class="card" href="../projects/guchengxingyu.html"><div class="thumb" style="background-image:url('../images/guchengxingyu-cover.jpg')"></div><div class="body"><div class="tag">VR 大空间 · 2026</div><h4>《古城星语》</h4><p>以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/shenhaiqiyu.html"><div class="thumb" style="background-image:url('../images/shenhaiqiyu-1.jpg')"></div><div class="body"><div class="tag">VR 大空间 · 2024</div><h4>《深海奇遇》</h4><p>全国首个中国传统文化海洋主题 VR 大空间体验产品，以《海错图》为基底。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 05 文旅 -->
+  <section class="panel" id="culture"><div class="panel-inner">
+    <div class="plabel">05 / Work · 文旅项目</div>
+    <h2 class="ptitle">文旅<br><span class="stroke">沉浸。</span></h2>
+    <div class="pgrid">
+      <a class="card" href="../projects/huanjing2099.html"><div class="thumb" style="background-image:url('../images/huanjing2099-1.jpg')"></div><div class="body"><div class="tag">沉浸演艺 · 2022</div><h4>《幻境2099》3.0</h4><p>派对式戏剧项目，深植大理文化精神，打造戏剧乌托邦。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/guojiabaozang.html"><div class="thumb" style="background-image:url('../images/guojiabaozang-1.jpg')"></div><div class="body"><div class="tag">IP 体验馆 · 2020</div><h4>《国家宝藏》数幻体验馆</h4><p>将央视《国家宝藏》IP 线下落地，以沉浸式体验文娱方式创制。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 06 展览 -->
+  <section class="panel" id="exhibition"><div class="panel-inner">
+    <div class="plabel">06 / Work · 展览项目</div>
+    <h2 class="ptitle">展览<br><span class="stroke">叙事。</span></h2>
+    <div class="pgrid">
+      <a class="card" href="../projects/guojiahuaju.html"><div class="thumb" style="background-image:url('../images/guojiahuaju-hero.jpg')"></div><div class="body"><div class="tag">国家级 · 2021</div><h4>国家话剧院院庆展</h4><p>以「你永远可以相信」为主题，融合 100 余部国话剧本，获习主席回信。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/davidbowie.html"><div class="thumb" style="background-image:url('../images/davidbowie-hero.jpg')"></div><div class="body"><div class="tag">摇滚文化 · 2019</div><h4>David Bowie 中国巡展</h4><p>以互动多媒体当代展览形式凸显个人文化效应。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/duixi.html"><div class="thumb" style="background-image:url('../images/duixi-hero.jpg')"></div><div class="body"><div class="tag">当代艺术 · 2018</div><h4>对戏国际当代艺术展</h4><p>北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 07 晚会 -->
+  <section class="panel" id="event"><div class="panel-inner">
+    <div class="plabel">07 / Work · 晚会项目</div>
+    <h2 class="ptitle">晚会<br><span class="stroke">破圈。</span></h2>
+    <div class="pgrid">
+      <a class="card" href="../projects/qixiwanhui.html"><div class="thumb" style="background-image:url('../images/qixiwanhui-1.jpg')"></div><div class="body"><div class="tag">央视晚会 · 2023</div><h4>2023 七夕晚会</h4><p>「音乐节+晚会+纪录片」多维跨界方案，全网热榜 124 个。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/sichouzhilu.html"><div class="thumb" style="background-image:url('../images/sichouzhilu-1.jpg')"></div><div class="body"><div class="tag">国家级电影节 · 2022</div><h4>丝绸之路国际电影节</h4><p>第九届丝绸之路国际电影节开幕式/颁奖盛典，央视播出。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 08 设计 -->
+  <section class="panel" id="design"><div class="panel-inner">
+    <div class="plabel">08 / Work · 设计项目</div>
+    <h2 class="ptitle">设计<br><span class="stroke">美学。</span></h2>
+    <div class="pgrid">
+      <a class="card" href="../projects/harmay.html"><div class="thumb" style="background-image:url('../images/harmay-1.jpg')"></div><div class="body"><div class="tag">品牌设计 · 2020</div><h4>HARMAY 话梅</h4><p>主视觉设计，打造时尚美学视觉体验。</p><span class="cta">了解更多 →</span></div></a>
+      <a class="card" href="../projects/yushenduihua.html"><div class="thumb" style="background-image:url('../images/yushenduihua-1.jpg')"></div><div class="body"><div class="tag">戏剧视觉 · 2019</div><h4>《与神对话》</h4><p>主视觉设计，以艺术化视觉语言传达戏剧内涵。</p><span class="cta">了解更多 →</span></div></a>
+    </div>
+  </div></section>
+
+  <!-- 09 技能 -->
+  <section class="panel" id="skills"><div class="panel-inner">
+    <div class="plabel">09 / Skills · 专业技能</div>
+    <h2 class="ptitle">复合<br><span class="stroke">工具箱。</span></h2>
+    <div class="two-col">
+      <div class="info-card"><h3>设计软件</h3>
+        <div class="skill-row"><div class="nm"><span>Photoshop</span><span class="pct">95%</span></div><div class="bar"><i style="width:95%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>Illustrator</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>SketchUp</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>Unreal Engine</span><span class="pct">80%</span></div><div class="bar"><i style="width:80%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>Blender</span><span class="pct">75%</span></div><div class="bar"><i style="width:75%"></i></div></div>
+      </div>
+      <div class="info-card"><h3>AI 工具</h3>
+        <div class="skill-row"><div class="nm"><span>Agent / 大模型应用</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>即梦 / 可灵</span><span class="pct">88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>AIGC 文图视听全流程</span><span class="pct">92%</span></div><div class="bar"><i style="width:92%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>Midjourney / SD</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+        <div class="skill-row"><div class="nm"><span>Runway / Pika</span><span class="pct">82%</span></div><div class="bar"><i style="width:82%"></i></div></div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 10 教育荣誉 -->
+  <section class="panel" id="edu"><div class="panel-inner">
+    <div class="plabel">10 / Honors · 教育与荣誉</div>
+    <h2 class="ptitle">学院<br><span class="stroke">与认可。</span></h2>
+    <div class="two-col">
+      <div class="info-card"><h3>教育 & AIGC 奖项 · 2026</h3>
+        <div class="honor-row"><div class="bdg">教育</div><div><h5>天津师范大学 · 环境艺术设计（本科）</h5><p>2013—2017 · 学生会主席 · 校园播音员</p></div></div>
+        <div class="honor-row"><div class="bdg">最佳国潮</div><div><h5>第四届上海国际 AIGC 创作大赛</h5><p>最佳国潮创意奖</p></div></div>
+        <div class="honor-row"><div class="bdg">金奖</div><div><h5>2026 米兰国际艺术设计奖</h5><p>金奖</p></div></div>
+        <div class="honor-row"><div class="bdg">银奖</div><div><h5>HKAIDA 香港 AI 艺术创作大赛</h5><p>银奖（持续更新中）</p></div></div>
+      </div>
+      <div class="info-card"><h3>获奖情况</h3>
+        <div class="honor-row"><div class="bdg">国家</div><div><h5>国家奖学金</h5><p>2016 年</p></div></div>
+        <div class="honor-row"><div class="bdg">国家</div><div><h5>国家励志奖学金</h5><p>2015 年</p></div></div>
+        <div class="honor-row"><div class="bdg">市级</div><div><h5>天津市人民政府奖学金</h5><p>2014 年</p></div></div>
+        <div class="honor-row"><div class="bdg">专业</div><div><h5>第十届全国数字艺术设计大赛 银奖</h5><p>作品入选《2016 中国当代大学生艺术作品年鉴》</p></div></div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 11 联系 -->
+  <section class="panel" id="contact"><div class="panel-inner">
+    <div class="plabel">11 / Contact · 联系合作</div>
+    <h2 class="ptitle">一起<br><span class="stroke">创造。</span></h2>
+    <div class="two-col" style="margin-top:20px">
+      <div>
+        <div class="ct-big">开放<br>合作中</div>
+        <div class="ct-info">微信：w01343962857<br>手机：18600685715<br>坐标：中国 · 北京</div>
+      </div>
+      <div class="info-card" style="display:flex;flex-direction:column;justify-content:center">
+        <p style="font-size:18px;color:var(--ink-2);line-height:1.8">「以 AIGC 赋能创意破局，用跨界思维落地创造。期待与您共同探索 VR/MR 沉浸、AIGC 视频与数字艺术的无限可能。」</p>
+        <div style="margin-top:20px;display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--accent)"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);display:inline-block"></span>随时欢迎洽谈</div>
+      </div>
+    </div>
+  </div></section>
+
+</div></div>
+
+<div class="verswitch">
+  <a href="../">旧版</a>
+  <a href="../v2/">目录版</a>
+  <a href="../v3/">3D空间</a>
+  <a href="../v4/">节点空间</a>
+  <a href="#" class="cur">倾斜叙事</a>
+</div>
+
+<script>
+/* ===== 进入：封面躺平 ===== */
+const cover=document.getElementById('cover');
+const brandHome=document.getElementById('brandHome');
+function enter(skipAnim){
+  if(document.body.classList.contains('entered'))return;
+  document.body.classList.add('entered');
+  if(skipAnim)document.documentElement.classList.add('shot');
+  // 封面躺平（JS 内联强制，确保 3D transform 生效；transition 由 CSS 驱动动画）
+  cover.style.transform='perspective(1600px) rotateX(78deg) translateZ(-720px) translateY(-8%) scale(.92)';
+  cover.style.opacity='0';
+  cover.style.pointerEvents='none';
+  window.scrollTo(0,0);
+  if(!skipAnim)setTimeout(()=>{window.scrollTo(0,1);},300);
+}
+document.getElementById('enterBtn').addEventListener('click',enter);
+cover.addEventListener('click',enter);
+// URL 带 #enter 自动进入；#shot 截图模式（同步进入且禁用动画）
+const h=location.hash;
+if(h==='#enter')enter();
+if(h==='#shot')enter(true);
+// shot 模式：load 后强制回顶并重算，确保首屏内容入镜
+window.addEventListener('load',()=>{
+  if(document.documentElement.classList.contains('shot')){
+    window.scrollTo(0,0);
+    requestAnimationFrame(()=>{window.scrollTo(0,0);tick();});
+  }
+});
+
+/* ===== 滚动 3D 插值 ===== */
+const panels=[...document.querySelectorAll('.panel')];
+const sideItems=[...document.querySelectorAll('#sideNav li')];
+function tick(){
+  const vh=window.innerHeight;
+  let activeIdx=0,best=1e9;
+  panels.forEach((p,i)=>{
+    const r=p.getBoundingClientRect();
+    const center=r.top+r.height/2;
+    const dist=(center-vh/2)/vh; // -1..1+
+    const k=Math.max(0,1-Math.abs(dist));   // 0..1 居中度
+    const rot=(1-k)*52;                     // 倾斜角
+    const tz=(1-k)*-420;                    // 后退
+    const op=0.28+k*0.72;
+    p.style.transform=`rotateX(${rot}deg) translateZ(${tz}px)`;
+    p.style.opacity=op;
+    p.style.filter=`saturate(${0.6+k*0.5})`;
+    p.classList.toggle('active',k>0.5);
+    const ad=Math.abs(center-vh/2);
+    if(ad<best){best=ad;activeIdx=i;}
+  });
+  sideItems.forEach((li,i)=>li.classList.toggle('on',i===activeIdx));
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ===== 目录/导航跳转 ===== */
+function jump(id){
+  const el=document.getElementById(id);if(!el)return;
+  if(!document.body.classList.contains('entered')){enter();}
+  setTimeout(()=>{el.scrollIntoView({behavior:'smooth',block:'center'});},900);
+}
+document.querySelectorAll('[data-jump]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();jump(el.dataset.jump);}));
+brandHome.addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'});});
+
+/* 键盘支持 */
+window.addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='ArrowDown'){e.preventDefault();window.scrollBy({top:window.innerHeight*0.8,behavior:'smooth'});}
+  if(e.key==='ArrowUp'){e.preventDefault();window.scrollBy({top:-window.innerHeight*0.8,behavior:'smooth'});}
+});
+</script>
+</body>
+</html>
