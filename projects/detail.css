@@ -3,6 +3,44 @@
    科技艺术简约风 - 深蓝黑背景 + 青色高亮
    ============================================ */
 
+/* Ambient project background: per-page cover image, blurred + dimmed,
+   sits behind all content. Readability kept via a dark gradient scrim.
+   Each page sets --project-bg on <body>.
+   body gets a stacking context so the negative-z layers stay above body
+   background but below every section (including non-positioned ones). */
+body {
+    position: relative;
+    z-index: 0;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--project-bg, none);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: blur(26px) saturate(0.85) brightness(0.52);
+    transform: scale(1.18); /* hide blur edges */
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    pointer-events: none;
+}
+body.has-project-bg::before {
+    opacity: 1;
+}
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(5, 5, 8, 0.3) 0%, transparent 55%),
+        linear-gradient(180deg, rgba(5, 5, 8, 0.42) 0%, rgba(5, 5, 8, 0.58) 55%, rgba(5, 5, 8, 0.82) 100%);
+    pointer-events: none;
+}
+
 /* Navigation Override */
 .detail-nav {
     position: fixed;
