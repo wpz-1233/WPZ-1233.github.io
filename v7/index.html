@@ -8,7 +8,7 @@
 :root{
   --ink:#0a0a0a; --ink-2:#1a1a1a; --paper:#f4f4f0;
   --brand:#051DAA;
-  --card:rgba(255,255,255,.16); --card-border:rgba(255,255,255,.24);
+  --card:rgba(255,255,255,.24); --card-border:rgba(255,255,255,.28);
   --line:rgba(255,255,255,.14);
   --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
   --sans:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
@@ -20,7 +20,7 @@ body{cursor:default}
 a{color:inherit;text-decoration:none}
 
 /* ===== 顶栏 ===== */
-.topbar{position:fixed;top:0;left:0;right:0;height:56px;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(8,8,12,.55);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(8,8,12,.7);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px}
 .brand .logo{width:22px;height:22px;background:var(--bg,#051DAA);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800}
 .topnav{display:flex;gap:26px;font-size:13px;color:#cfcfcf}
@@ -47,8 +47,8 @@ a{color:inherit;text-decoration:none}
 #bgCanvas,#fgCanvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fgCanvas{z-index:5;pointer-events:none}
 .blocks{position:fixed;inset:0;z-index:6;pointer-events:none}
-.block{position:absolute;left:50%;top:50%;width:min(860px,84vw);display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;transform-origin:center center;will-change:transform,opacity}
-.block .card{flex:0 1 280px;max-width:280px;min-width:0;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(6px);padding:14px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.block{position:absolute;left:50%;top:50%;width:min(860px,84vw);display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;transform-origin:center center;will-change:transform,opacity;contain:layout style}
+.block .card{flex:0 1 280px;max-width:280px;min-width:0;background:var(--card);border:1px solid var(--card-border);padding:14px;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.38);contain:content}
 .block .card .tag{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.6);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
 .block .card h4{font-size:17px;font-weight:700;margin-bottom:6px}
 .block .card p{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.78)}
@@ -185,7 +185,7 @@ function lerpColor(c1,c2,t){const a=hexToRgb(c1),b=hexToRgb(c2);return [lerp(a[0
    ============================================================ */
 const bg = $('#bgCanvas'), fg = $('#fgCanvas');
 const bgx = bg.getContext('2d'), fgx = fg.getContext('2d');
-let W=0, H=0, DPR=Math.min(window.devicePixelRatio||1, 2);
+let W=0, H=0, DPR=Math.min(window.devicePixelRatio||1, 1.75);
 function resize(){
   W=window.innerWidth; H=window.innerHeight;
   [bg,fg].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px'});
@@ -500,6 +500,7 @@ window.addEventListener('resize',()=>document.body.style.height=(window.innerHei
    主渲染
    ============================================================ */
 let mode='hero'; // hero | world
+let lastWp=-1;
 function render(time){
   const progress=computeProgress();
   if(progress<0.06){
@@ -511,13 +512,20 @@ function render(time){
     $('#vtitle').style.opacity=0;
     $('#heroSide').style.opacity=1;
     fgx.clearRect(0,0,W,H);
+    lastWp=-1;
   } else {
     mode='world';
     const wp=clamp((progress-0.06)/0.94,0,1);
-    curColor=colorAt(wp);
-    document.body.style.background=rgbStr(curColor[0]*0.12,curColor[1]*0.12,curColor[2]*0.18);
-    drawWorld(time, wp, curColor);
-    layoutBlocks(wp, curColor);
+    const wpKey=Math.round(wp*100000);
+    // 静止时 progress 不变 → 跳过重绘整个 canvas（最大开销），仅在滚动/切换时绘制
+    // 同一帧内 scroll 事件与 rAF 重复调用 render 也只会画一次 canvas
+    if(wpKey!==lastWp){
+      curColor=colorAt(wp);
+      document.body.style.background=rgbStr(curColor[0]*0.12,curColor[1]*0.12,curColor[2]*0.18);
+      drawWorld(time, wp, curColor);
+      layoutBlocks(wp, curColor);
+      lastWp=wpKey;
+    }
     const fadeIn=clamp((progress-0.06)/0.05,0,1);
     $('#blocks').style.opacity=fadeIn;
     $('#bigtitle').style.opacity=fadeIn;
@@ -525,9 +533,8 @@ function render(time){
     $('#heroSide').style.opacity=clamp(1-(progress-0.02)/0.04,0,1);
   }
 }
-// 滚动即时渲染（核心：rAF 被节流时仍能更新场景）
+// scroll 事件兜底更新（防止后台标签 rAF 被节流时画面不动）；重幂等，不会重复画 canvas
 window.addEventListener('scroll',()=>render(performance.now()),{passive:true});
-// rAF 兜底：驱动粒子动画 + 无滚动时的刷新
 function loop(time){ render(time); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 render(performance.now());
