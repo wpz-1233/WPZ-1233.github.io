@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="author" content="汪佩宗">
+<meta name="description" content="汪佩宗 — AIGC 跨界制作人 / 导演 / 沉浸式项目策划。VR/MR 沉浸、AIGC 视频、数字艺术、展览策划、文旅融合。">
+<meta name="theme-color" content="#ffffff">
+<title>汪佩宗 WANG PEIZONG — AIGC 跨界制作人 / 导演 / 沉浸式项目策划</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f5f2;
+  --surface:#ffffff;
+  --ink:#111111;
+  --ink-2:#3a3a3a;
+  --muted:#7a7a7a;
+  --line:#e6e3dd;
+  --accent:#111111;
+  --accent-2:#ff5a36;
+  --accent-3:#2b6cff;
+  --max:1240px;
+  --pad:clamp(18px,5vw,64px);
+  --shadow:0 1px 2px rgba(17,17,17,.04),0 12px 40px rgba(17,17,17,.06);
+  --shadow-lg:0 2px 4px rgba(17,17,17,.05),0 30px 60px rgba(17,17,17,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans SC","Space Grotesk",-apple-system,"PingFang SC","Microsoft Yahei",sans-serif;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.6;
+}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(circle at 1px 1px,rgba(17,17,17,.06) 1px,transparent 0);
+  background-size:28px 28px;opacity:.6}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* spatial canvas */
+#space{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* nav */
+.nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:24px;
+  padding:10px 14px 10px 22px;background:rgba(255,255,255,.72);backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:100px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900}
+.brand .sq{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent-2),var(--accent-3));transform:rotate(-6deg)}
+.brand b{font-family:"Space Grotesk";font-size:15px}
+.nav-links{display:flex;gap:22px}
+.nav-links a{font-size:13.5px;color:var(--ink-2);transition:.2s}
+.nav-links a:hover{color:var(--accent-2)}
+.vs{display:flex;gap:6px}
+.vbtn{font-size:11.5px;padding:6px 12px;border-radius:100px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);transition:.2s}
+.vbtn:hover{border-color:var(--accent-2);color:var(--accent-2)}
+.vbtn.cur{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nav-toggle{display:none;background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink)}
+
+/* hero */
+.hero{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+  padding:140px var(--pad) 80px}
+.hero-inner{max-width:var(--max);margin:0 auto;width:100%}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-family:"Space Grotesk";font-size:12px;letter-spacing:.2em;
+  color:var(--muted);text-transform:uppercase;padding:7px 14px;border:1px solid var(--line);border-radius:100px;background:var(--surface);
+  opacity:0;transform:translateY(16px);animation:up .8s .15s forwards}
+.kicker .d{width:7px;height:7px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 0 4px rgba(255,90,54,.18)}
+.hero h1{font-family:"Space Grotesk","Noto Sans SC";font-weight:900;line-height:.92;
+  font-size:clamp(58px,15vw,200px);letter-spacing:-.03em;margin-top:28px;
+  opacity:0;transform:translateY(30px);animation:up 1s .3s forwards}
+.hero h1 .cn{display:block}
+.hero h1 .en{display:block;font-size:.3em;color:var(--muted);font-weight:500;letter-spacing:.18em;margin-top:16px}
+.hero-role{margin-top:36px;font-size:clamp(17px,2.4vw,26px);color:var(--ink);
+  opacity:0;transform:translateY(16px);animation:up .8s .55s forwards}
+.hero-role b{background:linear-gradient(90deg,var(--accent-2),var(--accent-3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:700}
+.hero-desc{margin-top:16px;max-width:560px;color:var(--muted);font-size:clamp(14px,1.6vw,17px);
+  opacity:0;transform:translateY(16px);animation:up .8s .7s forwards}
+.hero-actions{margin-top:38px;display:flex;gap:14px;flex-wrap:wrap;opacity:0;transform:translateY(16px);animation:up .8s .85s forwards}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 26px;border-radius:100px;font-size:14.5px;font-weight:600;transition:.3s;cursor:pointer;border:1px solid transparent}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-dark:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.btn-line{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.btn-line:hover{border-color:var(--ink)}
+
+/* floating orbit around hero */
+.orbit{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:min(42vw,380px);height:min(42vw,380px);max-width:380px;max-height:380px;z-index:-1;opacity:0;animation:up 1.2s .6s forwards}
+.orbit .ring{position:absolute;inset:0;border:1px solid var(--line);border-radius:50%;animation:spin 30s linear infinite}
+.orbit .ring.r2{inset:12%;border-style:dashed;animation-duration:46s;animation-direction:reverse;border-color:rgba(43,108,255,.25)}
+.orbit .ring.r3{inset:26%;border-color:rgba(255,90,54,.3);animation-duration:22s}
+.orbit .node{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 16px var(--accent-2)}
+.orbit .node.n1{top:0;left:50%;transform:translateX(-50%)}
+.orbit .node.n2{bottom:8%;right:6%;background:var(--accent-3);box-shadow:0 0 16px var(--accent-3)}
+.orbit .node.n3{top:30%;left:2%;background:var(--ink);width:10px;height:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes up{to{opacity:1;transform:translateY(0)}}
+
+/* stats card floating */
+.fstat{position:absolute;left:var(--pad);bottom:60px;display:flex;gap:34px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 26px;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(16px);animation:up .8s 1s forwards}
+.fstat .s .n{font-family:"Space Grotesk";font-size:28px;font-weight:900}
+.fstat .s .l{color:var(--muted);font-size:12px}
+
+/* sections */
+main{position:relative;z-index:2}
+section{padding:clamp(70px,11vh,120px) var(--pad);position:relative}
+.wrap{max-width:var(--max);margin:0 auto}
+.sec-label{font-family:"Space Grotesk";font-size:12px;letter-spacing:.25em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.sec-title{font-size:clamp(30px,5vw,52px);font-weight:900;letter-spacing:-.02em;line-height:1.05;margin-bottom:8px}
+.sec-sub{color:var(--muted);font-size:15px;max-width:540px;margin-bottom:44px}
+
+/* about */
+.about-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:36px;perspective:1400px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s;transform-style:preserve-3d}
+.card:hover{box-shadow:var(--shadow-lg)}
+.info-card{padding:30px}
+.info-top{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+.avatar{width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--accent-2),var(--accent-3));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-family:"Space Grotesk";transform:rotate(-4deg)}
+.info-top h3{font-size:22px}
+.info-top p{color:var(--muted);font-size:13px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.info-grid .k{color:var(--muted);font-size:12px}
+.info-grid .v{color:var(--ink);font-size:14px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font-size:12px;padding:5px 12px;border-radius:100px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
+.adv{padding:30px}
+.adv h3{font-size:20px;margin-bottom:18px}
+.adv-row{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.adv-row:last-child{border-bottom:none}
+.adv-ic{width:34px;height:34px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--accent-2)}
+.adv-row h4{font-size:15.5px;margin-bottom:3px}
+.adv-row p{color:var(--muted);font-size:13px}
+
+/* timeline */
+.tl{position:relative}
+.tl-item{display:grid;grid-template-columns:130px 1fr;gap:28px;padding:22px 0;border-top:1px solid var(--line)}
+.tl-item:last-child{border-bottom:1px solid var(--line)}
+.tl-date{font-family:"Space Grotesk";font-size:13px;color:var(--muted);padding-top:4px}
+.tl-item h3{font-size:19px}
+.tl-role{color:var(--accent-2);font-size:14px;font-weight:600;margin:3px 0 8px}
+.tl-body{color:var(--ink-2);font-size:14.5px;max-width:760px}
+.tl-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* projects tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.tab{font-size:13.5px;padding:9px 18px;border-radius:100px;border:1px solid var(--line);color:var(--ink-2);background:var(--surface);cursor:pointer;transition:.25s;font-family:inherit}
+.tab:hover{border-color:var(--ink)}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.panel{display:none;animation:up .5s ease}
+.panel.on{display:block}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px;perspective:1600px}
+.pcard{display:block;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s;transform-style:preserve-3d}
+.pcard .thumb{aspect-ratio:16/10;background-size:cover;background-position:center;position:relative}
+.pcard .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.5))}
+.pcard .badge{position:absolute;top:12px;left:12px;z-index:2;font-size:11px;padding:4px 10px;border-radius:100px;background:rgba(255,255,255,.9);color:var(--ink);font-weight:600;backdrop-filter:blur(6px)}
+.pcard .body{padding:20px}
+.pcard .body h3{font-size:17px;margin-bottom:7px;line-height:1.35}
+.pcard .body p{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:14px}
+.pcard .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2)}
+.pcard .meta .role{color:var(--accent-2);font-weight:600}
+
+/* skills */
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.sk-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+.sk-card h3{font-size:16px;margin-bottom:18px;display:flex;align-items:center;gap:9px}
+.sk-row{margin-bottom:14px}
+.sk-row:last-child{margin-bottom:0}
+.sk-row .nm{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.sk-row .nm .pct{color:var(--muted);font-family:"Space Grotesk"}
+.bar{height:5px;border-radius:5px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent-3));border-radius:5px;transform-origin:left;transform:scaleX(0);transition:transform 1.2s ease}
+.in .bar i{transform:scaleX(1)}
+.sk-tags{display:flex;flex-wrap:wrap;gap:8px}
+.sk-tags span{font-size:12px;padding:6px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
+
+/* education */
+.edu-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.edu-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow);display:flex;gap:16px}
+.edu-ic{width:54px;height:54px;border-radius:14px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px}
+.edu-card h3{font-size:20px}
+.edu-card .dg{color:var(--accent-2);font-size:14px;font-weight:600;margin:3px 0}
+.edu-card .yr{color:var(--muted);font-size:13px;font-family:"Space Grotesk"}
+.edu-roles{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.edu-roles span{font-size:12px;padding:4px 10px;border-radius:6px;background:var(--bg);color:var(--ink-2)}
+.honor-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow)}
+.honor-card h3{font-size:20px;margin-bottom:16px}
+.honor{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.honor:last-child{border-bottom:none}
+.honor .bdg{font-size:11px;padding:3px 9px;border-radius:6px;background:var(--bg);color:var(--accent-2);border:1px solid var(--line);height:fit-content;white-space:nowrap;font-weight:600}
+.honor h4{font-size:14.5px;margin-bottom:2px}
+.honor p{color:var(--muted);font-size:12.5px}
+.aigc-band{margin-top:28px;padding:26px;border-radius:18px;background:linear-gradient(135deg,#fff5f1,#eef3ff);border:1px solid var(--line)}
+.aigc-band h3{margin-bottom:14px}
+
+/* contact */
+.ct-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.ct-desc{color:var(--ink-2);font-size:15px;margin:16px 0 26px;max-width:500px}
+.ct-item{display:flex;align-items:center;gap:14px;padding:11px 0;font-size:15px;color:var(--ink-2)}
+.ct-item .ic{width:40px;height:40px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent-2)}
+.ct-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+.ct-card::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,90,54,.18),transparent 70%)}
+.ct-card-head{display:flex;gap:14px;align-items:center;margin-bottom:18px;position:relative}
+.ct-card-head .av{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--accent-2),var(--accent-3));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900}
+.ct-card-head h3{font-size:18px}
+.ct-card-head p{color:var(--muted);font-size:12px;margin-top:2px}
+.ct-card-body{color:var(--ink-2);font-size:14px;line-height:1.75;position:relative}
+.ct-status{margin-top:18px;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);position:relative}
+.ct-status .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+footer{position:relative;z-index:2;padding:36px var(--pad);border-top:1px solid var(--line);color:var(--muted);font-size:13px;background:var(--surface)}
+.foot{max-width:var(--max);margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center}
+.foot a{margin:0 10px}
+.foot a:hover{color:var(--accent-2)}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media(max-width:960px){
+  .about-grid,.edu-grid,.ct-grid{grid-template-columns:1fr;gap:28px}
+  .nav-links{display:none}
+  .nav-toggle{display:block}
+  .nav.open{border-radius:24px}
+  .nav.open .nav-links{display:flex;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--surface);padding:18px 22px;gap:16px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg)}
+  .orbit{display:none}
+  .fstat{position:static;margin-top:30px}
+  .vs .vbtn{display:none}
+  .vs .vbtn.cur{display:inline-block}
+}
+@media(max-width:520px){
+  .tl-item{grid-template-columns:1fr;gap:4px}
+  .info-grid{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:1fr}
+  .nav{padding:8px 10px 8px 16px;gap:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<canvas id="space"></canvas>
+
+<nav class="nav" id="nav">
+  <div class="brand"><span class="sq"></span><b>WPZ</b></div>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#hero">首页</a></li>
+    <li><a href="#about">关于</a></li>
+    <li><a href="#experience">经历</a></li>
+    <li><a href="#projects">作品</a></li>
+    <li><a href="#skills">技能</a></li>
+    <li><a href="#contact">联系</a></li>
+  </ul>
+  <div class="vs">
+    <a class="vbtn" href="../">旧版</a>
+    <a class="vbtn" href="../v2/">金粒子</a>
+    <a class="vbtn cur" href="#">3D空间</a>
+  </div>
+  <button class="nav-toggle" id="navToggle" aria-label="菜单">≡</button>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="kicker"><span class="d"></span>AIGC · XR · IMMERSIVE · 2026</div>
+    <h1>
+      <span class="cn">汪佩宗</span>
+      <span class="en">WANG　PEIZONG</span>
+    </h1>
+    <div class="hero-role"><b>AIGC 跨界制作人</b> ・ 导演 ・ 沉浸式项目策划</div>
+    <p class="hero-desc">以 AIGC 赋能创意破局，用跨界思维落地创造 —— VR/MR 沉浸、AIGC 视频、数字艺术、展览策划、文旅融合。</p>
+    <div class="hero-actions">
+      <a class="btn btn-dark" href="#projects">查看作品 →</a>
+      <a class="btn btn-line" href="#contact">联系合作</a>
+    </div>
+  </div>
+  <div class="orbit" aria-hidden="true">
+    <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+    <div class="node n1"></div><div class="node n2"></div><div class="node n3"></div>
+  </div>
+  <div class="fstat">
+    <div class="s"><div class="n">10+</div><div class="l">年从业经验</div></div>
+    <div class="s"><div class="n">40+</div><div class="l">策划方案</div></div>
+    <div class="s"><div class="n">10+</div><div class="l">落地项目</div></div>
+  </div>
+</header>
+
+<main>
+<section id="about">
+  <div class="wrap">
+    <div class="sec-label reveal">01 — ABOUT</div>
+    <h2 class="sec-title reveal">关于我</h2>
+    <p class="sec-sub reveal">跨界项目创制经验，导演式全局思维，系统项目管理与艺术审美的结合。</p>
+    <div class="about-grid">
+      <div class="card info-card reveal">
+        <div class="info-top"><div class="avatar">WPZ</div><div><h3>汪佩宗</h3><p>AIGC 跨界制作人 / 导演 / 沉浸式项目策划</p></div></div>
+        <div class="info-grid">
+          <div><div class="k">出生年月</div><div class="v">1992年12月</div></div>
+          <div><div class="k">政治面貌</div><div class="v">中共党员</div></div>
+          <div><div class="k">学历</div><div class="v">本科</div></div>
+          <div><div class="k">民族</div><div class="v">满族</div></div>
+          <div><div class="k">毕业院校</div><div class="v">天津师范大学 / 环境艺术设计</div></div>
+          <div><div class="k">其他经历</div><div class="v">国家文物局研修班优秀学员 / 唐山文旅集团创研院研究员</div></div>
+        </div>
+        <div class="chips"><span class="chip">设计</span><span class="chip">绘画</span><span class="chip">播音主持</span><span class="chip">摄影</span></div>
+      </div>
+      <div class="card adv reveal">
+        <h3>个人优势</h3>
+        <div class="adv-row"><div class="adv-ic">01</div><div><h4>跨界项目创制经验</h4><p>AIGC 视频 / 互动影游 / XR / 艺术装置 / 沉浸演艺 / 文旅夜游 / 景区概规多品类实战</p></div></div>
+        <div class="adv-row"><div class="adv-ic">02</div><div><h4>系统项目思维「逻辑哥」</h4><p>甘特式管控，精通内容、人财物、周期，全能项目制作人</p></div></div>
+        <div class="adv-row"><div class="adv-ic">03</div><div><h4>导演式全局思维</h4><p>导演出身，主导内容创制，把控项目整体叙事</p></div></div>
+        <div class="adv-row"><div class="adv-ic">04</div><div><h4>艺术审美能力</h4><p>设计专业 + 艺术展背景，把控美学调性、设计规范</p></div></div>
+        <div class="adv-row"><div class="adv-ic">05</div><div><h4>高效述案沟通</h4><p>真诚有逻辑，擅长方案汇报、商务表达</p></div></div>
+        <div class="adv-row"><div class="adv-ic">06</div><div><h4>共情统筹管理</h4><p>诉求快速落地，柔性且有原则，管理项目与团队</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="wrap">
+    <div class="sec-label reveal">02 — EXPERIENCE</div>
+    <h2 class="sec-title reveal">工作经历</h2>
+    <p class="sec-sub reveal">从当代艺术展览到 XR 沉浸内容，跨越内容、技术与管理的全链条实践。</p>
+    <div class="tl card reveal" style="padding:8px 28px">
+      <div class="tl-item"><div class="tl-date">2025.11 — 至今</div><div><h3>北京千景互动科技有限公司</h3><div class="tl-role">AIGC 跨界制作人 / 导演 / 沉浸式项目策划</div><div class="tl-body">担任 XR 业务线创制总负责人，全面负责项目创制全链条管理及团队管理。主导文旅融合、VR 大空间、AR、XR、AIGC 内容、沉浸式演艺等创新业态项目的全流程制作与导演，以导演视角统筹从前期策划、内容创制到落地执行的全周期闭环。</div><div class="tl-tags"><span class="chip">XR 负责人</span><span class="chip">VR 大空间</span><span class="chip">AIGC 内容</span><span class="chip">沉浸式演艺</span><span class="chip">导演</span><span class="chip">团队管理</span></div></div></div>
+      <div class="tl-item"><div class="tl-date">2020.03 — 2025.10</div><div><h3>君看众妙（天津）文化传媒有限公司</h3><div class="tl-role">项目经理 / 主管</div><div class="tl-body">全盘负责项目策研创工作，包括调研与策划、项目管理、客户管理等。完成策划方案 40 余个，参与深度策划及创制项目 10 余个；连续 3 年被评为公司优秀员工。</div><div class="tl-tags"><span class="chip">文旅项目</span><span class="chip">展览策划</span><span class="chip">大型活动</span><span class="chip">品牌策划</span></div></div></div>
+      <div class="tl-item"><div class="tl-date">2019.03 — 2020.03</div><div><h3>北京乐都展陈科技有限公司</h3><div class="tl-role">项目经理 / 主管</div><div class="tl-body">负责项目策划与设计、项目管理（人财物时间）、项目汇报、执行与复盘。协管设计及项目部，对接技术部完成年度 KPI。</div><div class="tl-tags"><span class="chip">展览设计</span><span class="chip">空间策划</span><span class="chip">项目管理</span></div></div></div>
+      <div class="tl-item"><div class="tl-date">2018.03 — 2019.03</div><div><h3>繁星当代艺术中心</h3><div class="tl-role">展览策划与设计</div><div class="tl-body">负责展览策划与执行、设计、文案撰写、艺术家沟通与创作、展览解说与宣传等全流程工作。「对戏国际当代艺术展」获得北京文化艺术基金。</div><div class="tl-tags"><span class="chip">当代艺术</span><span class="chip">展览策划</span><span class="chip">艺术创作</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="wrap">
+    <div class="sec-label reveal">03 — PROJECTS</div>
+    <h2 class="sec-title reveal">项目作品</h2>
+    <p class="sec-sub reveal">横跨 AIGC、VR、文旅、展览、晚会与设计的多品类项目矩阵。</p>
+    <div class="tabs reveal" id="tabs">
+      <button class="tab on" data-t="aigc">AIGC类</button>
+      <button class="tab" data-t="vr">VR类</button>
+      <button class="tab" data-t="culture">文旅类</button>
+      <button class="tab" data-t="exhibition">展览类</button>
+      <button class="tab" data-t="event">晚会类</button>
+      <button class="tab" data-t="design">设计类</button>
+    </div>
+
+    <div class="panel on" data-p="aigc"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/qijingguo.html"><div class="thumb" style="background-image:url('../images/qijingguo-cover.jpg')"><span class="badge">AIGC</span></div><div class="body"><h3>AIGC视频《绮境国》系列短片</h3><p>运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术，探索人工智能在文旅内容创作中的创新应用。</p><div class="meta"><span class="role">总策划 / 导演</span><span>2026</span></div></div></a>
+    </div></div>
+    <div class="panel" data-p="vr"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/guchengxingyu.html"><div class="thumb" style="background-image:url('../images/guchengxingyu-cover.jpg')"><span class="badge">VR 大空间</span></div><div class="body"><h3>《古城星语》VR 大空间沉浸体验项目</h3><p>以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。</p><div class="meta"><span class="role">制作人 / 导演</span><span>2026</span></div></div></a>
+      <a class="pcard tilt" href="../projects/shenhaiqiyu.html"><div class="thumb" style="background-image:url('../images/shenhaiqiyu-1.jpg')"><span class="badge">VR 大空间</span></div><div class="body"><h3>《深海奇遇》海洋主题 VR 大空间沉浸体验展</h3><p>全国首个中国传统文化海洋主题的 VR 大空间体验产品，以《海错图》为基底，结合 HTC Focus3 与 LBE 大空间技术。</p><div class="meta"><span class="role">项目经理 / 策划</span><span>2024</span></div></div></a>
+    </div></div>
+    <div class="panel" data-p="culture"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/huanjing2099.html"><div class="thumb" style="background-image:url('../images/huanjing2099-1.jpg')"><span class="badge">沉浸演艺</span></div><div class="body"><h3>大理华侨城《幻境2099》3.0</h3><p>派对式戏剧项目，深植大理文化精神，以科技发展与精神困境为主题，打造戏剧乌托邦。</p><div class="meta"><span class="role">策划 / 制作经理</span><span>2022</span></div></div></a>
+      <a class="pcard tilt" href="../projects/guojiabaozang.html"><div class="thumb" style="background-image:url('../images/guojiabaozang-1.jpg')"><span class="badge">IP 体验馆</span></div><div class="body"><h3>济南华侨城《国家宝藏》数幻体验馆</h3><p>将央视《国家宝藏》IP 线下落地，以沉浸式体验文娱方式创制，补给城市文化产品。</p><div class="meta"><span class="role">策划 / 制作经理</span><span>2020-2021</span></div></div></a>
+    </div></div>
+    <div class="panel" data-p="exhibition"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/guojiahuaju.html"><div class="thumb" style="background-image:url('../images/guojiahuaju-hero.jpg')"><span class="badge">国家级</span></div><div class="body"><h3>中国国家话剧院创建80周年组建20周年院庆展</h3><p>以「你永远可以相信」为主题，融合 100 余部国话剧本，在百年文物建筑中融合新媒介，获习主席回信。</p><div class="meta"><span class="role">展览策划 / 项目经理</span><span>2021-2022</span></div></div></a>
+      <a class="pcard tilt" href="../projects/davidbowie.html"><div class="thumb" style="background-image:url('../images/davidbowie-hero.jpg')"><span class="badge">摇滚文化</span></div><div class="body"><h3>北京 798「David Bowie 中国巡展」</h3><p>西雅图流行文化博物馆及摩登天空主办，以互动多媒体当代展览形式凸显个人文化效应。</p><div class="meta"><span class="role">展览策划 / 数字项目经理</span><span>2019</span></div></div></a>
+      <a class="pcard tilt" href="../projects/duixi.html"><div class="thumb" style="background-image:url('../images/duixi-hero.jpg')"><span class="badge">当代艺术</span></div><div class="body"><h3>2018-2019「对戏国际当代艺术展」</h3><p>北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品，本人作品《戏精系列》参展。</p><div class="meta"><span class="role">策划 / 展览设计 / 参展人</span><span>2018-2019</span></div></div></a>
+    </div></div>
+    <div class="panel" data-p="event"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/qixiwanhui.html"><div class="thumb" style="background-image:url('../images/qixiwanhui-1.jpg')"><span class="badge">央视晚会</span></div><div class="body"><h3>央视 CCTV-1「如期而遇，漫歌今夕」2023 七夕晚会</h3><p>提出「音乐节+晚会+纪录片」多维跨界方案。全网热榜 124 个，话题总阅读量 17 亿。</p><div class="meta"><span class="role">策划 / 导演 / 总统筹</span><span>2023</span></div></div></a>
+      <a class="pcard tilt" href="../projects/sichouzhilu.html"><div class="thumb" style="background-image:url('../images/sichouzhilu-1.jpg')"><span class="badge">国家级电影节</span></div><div class="body"><h3>第九届丝绸之路国际电影节开幕式/颁奖盛典</h3><p>国家级电影活动，负责开幕式及颁奖盛典全程策划与执行期总统筹，央视播出并获新闻联播报道。</p><div class="meta"><span class="role">策划 / 总统筹</span><span>2022-2023</span></div></div></a>
+    </div></div>
+    <div class="panel" data-p="design"><div class="pgrid">
+      <a class="pcard tilt" href="../projects/harmay.html"><div class="thumb" style="background-image:url('../images/harmay-1.jpg')"><span class="badge">品牌设计</span></div><div class="body"><h3>北京 HARMAY 话梅「BEYOND BEAUTY」展览</h3><p>主视觉设计，打造时尚美学视觉体验。</p><div class="meta"><span class="role">视觉设计</span><span>2020</span></div></div></a>
+      <a class="pcard tilt" href="../projects/yushenduihua.html"><div class="thumb" style="background-image:url('../images/yushenduihua-1.jpg')"><span class="badge">戏剧视觉</span></div><div class="body"><h3>实验性戏剧《与神对话》</h3><p>主视觉设计，以艺术化视觉语言传达戏剧内涵。</p><div class="meta"><span class="role">主视觉设计</span><span>2019</span></div></div></a>
+    </div></div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="sec-label reveal">04 — SKILLS</div>
+    <h2 class="sec-title reveal">专业技能</h2>
+    <p class="sec-sub reveal">设计软件、AI 工具与管理沟通能力的复合工具箱。</p>
+    <div class="sk-grid">
+      <div class="sk-card reveal">
+        <h3>设计软件</h3>
+        <div class="sk-row"><div class="nm"><span>Photoshop</span><span class="pct">95%</span></div><div class="bar"><i style="width:95%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>Illustrator</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>SketchUp</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>UE (Unreal Engine)</span><span class="pct">80%</span></div><div class="bar"><i style="width:80%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>Blender</span><span class="pct">75%</span></div><div class="bar"><i style="width:75%"></i></div></div>
+      </div>
+      <div class="sk-card reveal">
+        <h3>AI 工具</h3>
+        <div class="sk-row"><div class="nm"><span>Agent / 大模型应用</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>即梦 / 可灵 / 可灵 AI</span><span class="pct">88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>AIGC 文图视听全流程</span><span class="pct">92%</span></div><div class="bar"><i style="width:92%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>Midjourney / Stable Diffusion</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+        <div class="sk-row"><div class="nm"><span>Runway / Pika / Sora</span><span class="pct">82%</span></div><div class="bar"><i style="width:82%"></i></div></div>
+      </div>
+      <div class="sk-card reveal">
+        <h3>管理能力</h3>
+        <div class="sk-tags"><span>目标导向</span><span>全盘体系化</span><span>团队管理</span><span>成本控制</span><span>流程优化</span><span>质量把控</span></div>
+      </div>
+      <div class="sk-card reveal">
+        <h3>沟通能力</h3>
+        <div class="sk-tags"><span>普通话一级乙等</span><span>客户对接</span><span>述案能力</span><span>跨部门协调</span><span>逻辑表达</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="education">
+  <div class="wrap">
+    <div class="sec-label reveal">05 — EDUCATION & HONORS</div>
+    <h2 class="sec-title reveal">教育与荣誉</h2>
+    <p class="sec-sub reveal">学院背景与持续获得的行业认可。</p>
+    <div class="edu-grid">
+      <div class="reveal">
+        <div class="edu-card"><div class="edu-ic">🎓</div><div><h3>天津师范大学</h3><div class="dg">本科 · 环境艺术设计</div><div class="yr">2013 — 2017</div><div class="edu-roles"><span>学生会主席</span><span>校园播音员</span></div></div></div>
+        <div class="aigc-band">
+          <h3>AIGC 类奖项（2026）</h3>
+          <div class="honor"><div class="bdg">最佳国潮</div><div><h4>第四届上海国际 AIGC 创作大赛</h4><p>最佳国潮创意奖</p></div></div>
+          <div class="honor"><div class="bdg">评委推荐</div><div><h4>创意无界・全民 AI 创作大赛</h4><p>评委推荐奖</p></div></div>
+          <div class="honor"><div class="bdg">金奖</div><div><h4>2026 米兰国际艺术设计奖</h4><p>金奖</p></div></div>
+          <div class="honor"><div class="bdg">银奖</div><div><h4>HKAIDA・香港 AI 艺术创作大赛</h4><p>银奖（持续更新中）</p></div></div>
+        </div>
+      </div>
+      <div class="honor-card reveal">
+        <h3>获奖情况</h3>
+        <div class="honor"><div class="bdg">奖学金</div><div><h4>国家奖学金</h4><p>2016 年</p></div></div>
+        <div class="honor"><div class="bdg">奖学金</div><div><h4>国家励志奖学金</h4><p>2015 年</p></div></div>
+        <div class="honor"><div class="bdg">奖学金</div><div><h4>天津市人民政府奖学金</h4><p>2014 年</p></div></div>
+        <div class="honor"><div class="bdg">专业</div><div><h4>第十届全国数字艺术设计大赛银奖</h4><p>作品入选《2016 中国当代大学生艺术作品年鉴》</p></div></div>
+        <div class="honor"><div class="bdg">荣誉</div><div><h4>天津市西青区「德润精武道德模范」</h4><p>2015 年</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="sec-label reveal">06 — CONTACT</div>
+    <h2 class="sec-title reveal">联系合作</h2>
+    <div class="ct-grid">
+      <div class="reveal">
+        <p class="ct-desc">以 AIGC 赋能创意破局，用跨界思维落地创造。期待与您共同探索 VR/MR 沉浸、AIGC 视频与数字艺术的无限可能。</p>
+        <div class="ct-item"><div class="ic">✉</div><span>微信：w01343962857</span></div>
+        <div class="ct-item"><div class="ic">☎</div><span>手机：18600685715</span></div>
+        <div class="ct-item"><div class="ic">⌖</div><span>中国 · 北京</span></div>
+      </div>
+      <div class="ct-card reveal">
+        <div class="ct-card-head"><div class="av">WPZ</div><div><h3>汪佩宗</h3><p>AIGC 跨界制作人 / 导演 / 沉浸式项目策划</p></div></div>
+        <div class="ct-card-body">「以 AIGC 赋能创意破局，用跨界思维落地创造。期待与您共同探索 VR/MR 沉浸、AIGC 视频与数字艺术的无限可能。」</div>
+        <div class="ct-status"><span class="dot"></span>开放合作中</div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="foot">
+    <div>© 2026 汪佩宗 WANG PEIZONG · 3D空间版</div>
+    <div><a href="../">旧版</a><a href="../v2/">金粒子</a><a href="../v3/">3D空间</a></div>
+  </div>
+</footer>
+
+<script>
+/* ---- subtle node-connection background ---- */
+(function(){
+  const c=document.getElementById('space'),ctx=c.getContext('2d');
+  let w,h,pts=[],mouse={x:-999,y:-999};
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const mobile=innerWidth<700;
+  function rs(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px'}
+  function init(){pts=[];const n=mobile?30:70;for(let i=0;i<n;i++)pts.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.25*devicePixelRatio,vy:(Math.random()-.5)*.25*devicePixelRatio})}
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    for(let i=0;i<pts.length;i++){const p=pts[i];for(let j=i+1;j<pts.length;j++){const q=pts[j];const dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);if(d<130*devicePixelRatio){ctx.strokeStyle='rgba(17,17,17,'+(.06*(1-d/(130*devicePixelRatio)))+')';ctx.lineWidth=.6*devicePixelRatio;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}}
+    for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;ctx.fillStyle='rgba(255,90,54,.5)';ctx.beginPath();ctx.arc(p.x,p.y,2*devicePixelRatio,0,Math.PI*2);ctx.fill()}
+    if(!reduce)requestAnimationFrame(tick);
+  }
+  addEventListener('resize',()=>{rs();init()});
+  addEventListener('mousemove',e=>{mouse.x=e.clientX*devicePixelRatio;mouse.y=e.clientY*devicePixelRatio});
+  rs();init();tick();
+})();
+
+/* ---- 3D tilt on cards ---- */
+document.querySelectorAll('.tilt').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+    card.style.transform='perspective(900px) rotateY('+(px*8)+'deg) rotateX('+(-py*8)+'deg) translateY(-4px)';
+  });
+  card.addEventListener('mouseleave',()=>{card.style.transform=''});
+});
+
+/* ---- tabs ---- */
+document.querySelectorAll('#tabs .tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const t=b.dataset.t;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.dataset.p===t));
+}));
+
+/* ---- mobile nav ---- */
+const nav=document.getElementById('nav'),tg=document.getElementById('navToggle');
+tg.addEventListener('click',()=>nav.classList.toggle('open'));
+document.querySelectorAll('#navLinks a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
+
+/* ---- reveal ---- */
+const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
