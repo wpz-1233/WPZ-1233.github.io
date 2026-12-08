@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="author" content="汪佩宗">
+<meta name="description" content="汪佩宗 — AIGC 跨界制作人 / 导演 / 沉浸式项目策划。">
+<meta name="theme-color" content="#051DAA">
+<title>汪佩宗 WANG PEIZONG — 立体叙事版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#051DAA;
+  --graph:#010419;
+  --ink:#fff;
+  --ink-2:rgba(255,255,255,.7);
+  --ink-3:rgba(255,255,255,.5);
+  --muted:rgba(255,255,255,.42);
+  --card:rgba(255,255,255,.07);
+  --card-2:rgba(255,255,255,.05);
+  --line:rgba(255,255,255,.12);
+  --line-strong:rgba(255,255,255,.28);
+  --accent:#5eead4;
+  --plane:#051DAA;          /* 3D 平面底色，随单元变化 */
+  --plane-2:#04178a;        /* 平面暗部 */
+  --block-top:#2a4fd6;      /* 方块顶面 */
+  --block-side:#0a1f7a;     /* 方块侧面 */
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --sans:"Inter","Noto Sans SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+body.mode3d{overflow:auto}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* 截图模式：同步进入 3D + 禁用动画 */
+.shot *,.shot *::before,.shot *::after{transition:none!important;animation:none!important}
+.shot body{overflow:auto!important}
+.shot #view2d{display:none!important}
+.shot #view3d{opacity:1!important;visibility:visible!important}
+
+/* ===== 顶部导航 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;height:50px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;z-index:80;background:rgba(5,29,170,.55);backdrop-filter:blur(10px);
+  border-bottom:0.67px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:#fff;letter-spacing:.14px}
+.brand .mark{width:18px;height:18px;color:#fff}
+.nav-mid{display:flex;gap:30px;align-items:center}
+.nav-mid a{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px;transition:opacity .2s}
+.nav-mid a:hover{opacity:.6}
+.nav-right{display:flex;align-items:center;gap:26px}
+.domain{font-size:18px;font-weight:500;color:#fff;letter-spacing:.18px}
+.btn-pill{background:#fff;color:#000;border:none;border-radius:9999px;padding:0 14px;height:32px;
+  display:inline-flex;align-items:center;font-size:14px;font-weight:500;letter-spacing:.14px;cursor:pointer;font-family:var(--sans)}
+.btn-pill:hover{opacity:.88}
+
+/* =========================================================
+   STATE A · 2D 初始态：左信息 + 右节点网络
+   ========================================================= */
+#view2d{position:fixed;inset:0;z-index:10;display:grid;
+  grid-template-columns:420px 1fr;background:var(--graph);transition:opacity .6s ease,transform .6s ease}
+body.mode3d #view2d{opacity:0;transform:scale(1.04);pointer-events:none}
+
+/* 左列 */
+.left2d{position:relative;display:flex;flex-direction:column;padding:70px 0 30px 30px;
+  background:linear-gradient(180deg,var(--bg) 0%,#04168a 100%);border-right:0.67px solid var(--line);overflow:hidden}
+/* 巨号竖排字 */
+.vt{position:absolute;left:-8px;top:50%;transform:translateY(-50%) rotate(180deg);
+  writing-mode:vertical-rl;font-size:clamp(5rem,12vw,10rem);font-weight:800;line-height:.82;letter-spacing:-.04em;
+  color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.32);white-space:nowrap;pointer-events:none;opacity:.9}
+.vt b{color:rgba(255,255,255,.85);-webkit-text-stroke:0;-webkit-text-fill-color:rgba(255,255,255,.85)}
+.idx{position:relative;z-index:2;list-style:none;display:flex;flex-direction:column;gap:13px;margin-bottom:auto}
+.idx li{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;font-weight:300;
+  color:var(--ink-2);cursor:pointer;transition:color .25s;padding:3px 0}
+.idx li .dot{width:6px;height:6px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:transparent;transition:.25s;flex:none}
+.idx li .num{margin-left:auto;color:var(--muted);font-size:11px}
+.idx li:hover{color:#fff}
+.idx li:hover .dot{background:var(--accent);border-color:var(--accent)}
+.cards2d{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;margin-top:18px;padding-right:18px}
+.mini{background:var(--card-2);border:0.67px solid var(--line);padding:14px 16px}
+.mini .k{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.12em;margin-bottom:6px}
+.mini h5{font-size:14px;font-weight:600;line-height:1.4;margin-bottom:4px}
+.mini p{font-size:12px;color:var(--ink-3);line-height:1.5}
+.left-foot{position:relative;z-index:2;margin-top:18px;font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em}
+
+/* 右列：节点网络 */
+.graph2d{position:relative;overflow:hidden;background:var(--graph)}
+.graph2d::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 60% 50%,rgba(94,234,212,.08),transparent 60%)}
+#netCanvas{position:absolute;left:0;top:0}
+#space{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.node-label{position:absolute;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.78);
+  white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
+.node-label .bignum{font-size:9px;color:var(--accent);margin-left:4px;letter-spacing:.1em}
+.gcard{position:absolute;width:168px;background:rgba(255,255,255,.05);border:0.67px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(4px);transition:.25s}
+.gcard:hover{border-color:#fff;background:rgba(255,255,255,.1)}
+.gcard .t{aspect-ratio:16/10;background-size:cover;background-position:center;border-bottom:0.67px solid rgba(255,255,255,.14)}
+.gcard .b{padding:9px 10px 11px}
+.gcard .tag{font-family:var(--mono);font-size:9px;color:var(--ink-3);margin-bottom:4px}
+.gcard h6{font-size:12.5px;font-weight:600;line-height:1.3;margin-bottom:4px}
+.gcard p{font-size:10.5px;color:var(--ink-3);line-height:1.45;margin-bottom:5px}
+.gcard .cta{font-size:10px;color:var(--accent)}
+.ghint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-family:var(--mono);font-size:10px;
+  color:var(--muted);letter-spacing:.12em;z-index:3;pointer-events:none}
+
+/* =========================================================
+   STATE B · 3D 透视态
+   ========================================================= */
+#view3d{position:fixed;inset:0;z-index:9;visibility:hidden;opacity:0;
+  perspective:1500px;perspective-origin:50% 40%;overflow:hidden;
+  background:#000;transition:opacity .7s ease,visibility .7s}
+body.mode3d #view3d{visibility:visible;opacity:1}
+/* 两侧暗角 + 黑边 */
+#view3d::before{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.65) 0%,rgba(0,0,0,0) 12%,rgba(0,0,0,0) 88%,rgba(0,0,0,.65) 100%)}
+/* 滚动占位：产生滚动条 */
+.scroll-spacer{height:calc(100vh + 3200px)}
+/* 相机层：随滚动平移 */
+.p3d-cam{position:fixed;inset:0;will-change:transform;transform-style:preserve-3d}
+/* 世界层：整体倾斜 */
+.p3d-world{position:absolute;left:0;right:0;bottom:0;transform-style:preserve-3d;
+  transform:rotateX(60deg);transform-origin:50% 100%;background:var(--plane);
+  box-shadow:0 0 120px rgba(0,0,0,.5) inset;display:flex;flex-direction:column-reverse}
+/* 平面纹理：纵向分割 + 渐变到远处 */
+.p3d-world::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,var(--plane) 0%,var(--plane-2) 100%),
+    repeating-linear-gradient(90deg,transparent 0,transparent 119px,rgba(255,255,255,.05) 119px,rgba(255,255,255,.05) 120px)}
+.p3d-world::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.25)}
+
+/* 单元面板（在世界内堆叠） */
+.p3d{position:relative;width:100%;min-height:96vh;padding:8vh 9vw;display:flex;align-items:center;
+  justify-content:center;transform-style:preserve-3d;will-change:transform,opacity;transition:filter .3s}
+.p3d + .p3d{border-top:0.67px solid rgba(255,255,255,.1)}
+.p3d-inner{width:100%;max-width:1180px;position:relative;z-index:2}
+.plabel{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;font-weight:300;
+  color:var(--accent);letter-spacing:.18em;text-transform:uppercase;margin-bottom:20px}
+.plabel::before{content:"";width:30px;height:1px;background:var(--accent)}
+.ptitle{font-family:var(--sans);font-weight:800;font-size:clamp(3rem,9vw,8.5rem);line-height:.86;
+  letter-spacing:-.03em;margin-bottom:24px;color:#fff}
+.ptitle .stroke{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.55)}
+.plead{font-size:clamp(15px,1.5vw,19px);color:rgba(255,255,255,.82);max-width:680px;line-height:1.65;margin-bottom:30px}
+
+/* 挤出方块 */
+.extrude{position:relative;transform-style:preserve-3d;--T:30px;background:rgba(255,255,255,.05);
+  border:0.67px solid rgba(255,255,255,.18)}
+.extrude .face{position:absolute}
+.extrude .front{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+.extrude .back{inset:0;transform:translateZ(calc(-1*var(--T)));background:var(--block-side)}
+.extrude .top{left:0;right:0;top:0;height:var(--T);transform-origin:top;transform:rotateX(-90deg);background:var(--block-top)}
+.extrude .bottom{left:0;right:0;bottom:0;height:var(--T);transform-origin:bottom;transform:rotateX(90deg);background:var(--block-side)}
+.extrude .left{top:0;bottom:0;left:0;width:var(--T);transform-origin:left;transform:rotateY(90deg);background:var(--block-side)}
+.extrude .right{top:0;bottom:0;right:0;width:var(--T);transform-origin:right;transform:rotateY(-90deg);background:var(--block-side)}
+
+/* 卡片网格 */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:8px}
+.card{background:rgba(255,255,255,.06);border:0.67px solid rgba(255,255,255,.16);transition:.3s;overflow:hidden}
+.card:hover{border-color:#fff;background:rgba(255,255,255,.12)}
+.card .thumb{aspect-ratio:16/10;background-size:cover;background-position:center;border-bottom:0.67px solid rgba(255,255,255,.16)}
+.card .body{padding:16px 18px 18px}
+.card .tag{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-bottom:7px}
+.card h4{font-size:17px;font-weight:600;margin-bottom:7px;line-height:1.35}
+.card p{font-size:13px;color:var(--ink-3);line-height:1.55;margin-bottom:10px}
+.card .cta{font-size:12.5px;color:var(--accent);border-bottom:0.9px solid currentColor;padding-bottom:1px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.info-card{background:rgba(255,255,255,.06);border:0.67px solid rgba(255,255,255,.16);padding:24px}
+.info-card h3{font-size:14px;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:16px;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:13.5px}
+.kv .k{color:var(--ink-3)}
+.tl{border-top:0.67px solid rgba(255,255,255,.14)}
+.tl-row{display:grid;grid-template-columns:130px 1fr;gap:18px;padding:14px 0;border-bottom:0.67px solid rgba(255,255,255,.14)}
+.tl-date{font-family:var(--mono);font-size:12px;color:var(--ink-3);padding-top:3px}
+.tl-row h4{font-size:16px;font-weight:600;margin-bottom:4px}
+.tl-role{color:var(--accent);font-size:13px;font-weight:600;margin-bottom:5px}
+.tl-row p{font-size:13px;color:var(--ink-2);line-height:1.55}
+.skill-row{margin-bottom:12px}
+.skill-row .nm{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.skill-row .nm .pct{color:var(--ink-3);font-family:var(--mono)}
+.bar{height:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#fff)}
+.honor-row{display:flex;gap:11px;padding:10px 0;border-bottom:0.67px solid rgba(255,255,255,.14);align-items:flex-start}
+.honor-row .bdg{font-family:var(--mono);font-size:10px;padding:3px 8px;background:rgba(94,234,212,.1);color:var(--accent);border:1px solid rgba(94,234,212,.3);white-space:nowrap;margin-top:2px}
+.honor-row h5{font-size:13.5px;font-weight:600}
+.honor-row p{font-size:12px;color:var(--ink-3)}
+.ct-big{font-size:clamp(2rem,5.5vw,4.5rem);font-weight:800;line-height:1;margin-bottom:20px}
+.ct-info{font-size:17px;color:var(--ink-2);line-height:2}
+
+/* CAD 测量网格（贴在世界上，随之倾斜） */
+.cad{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:3}
+.cad .vline{position:absolute;top:0;bottom:0;width:0;border-left:0.67px dashed rgba(255,255,255,.16)}
+.cad .hline{position:absolute;left:0;right:0;height:0;border-top:0.67px solid rgba(255,255,255,.2)}
+.cad .lab{position:absolute;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.55);letter-spacing:.06em;white-space:nowrap}
+.cad .zlab{position:absolute;left:14px;font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.08em}
+.cad .dx{position:absolute;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.5)}
+
+/* 两侧线框建筑装饰（屏幕空间，不随滚动） */
+.wire{position:fixed;top:0;bottom:0;width:120px;z-index:5;pointer-events:none;opacity:.5}
+.wire.left{left:0}
+.wire.right{right:0}
+.wire svg{width:100%;height:100%}
+
+/* 左侧窄索引栏（3D 态） */
+.rail{position:fixed;left:20px;top:50%;transform:translateY(-50%);z-index:60;
+  font-family:var(--mono);font-size:11px;font-weight:300;opacity:0;transition:opacity .5s ease .3s;pointer-events:none}
+body.mode3d .rail{opacity:1;pointer-events:auto}
+.rail ul{list-style:none;display:flex;flex-direction:column;gap:13px}
+.rail li{display:flex;align-items:center;gap:10px;color:var(--ink-3);cursor:pointer;transition:color .25s;white-space:nowrap}
+.rail li .dot{width:5px;height:5px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:transparent;transition:.25s}
+.rail li.on{color:#fff}
+.rail li.on .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 6px var(--accent)}
+
+/* ===== 左下角立方体切换按钮 ===== */
+.cube-toggle{position:fixed;left:22px;bottom:22px;z-index:90;width:54px;height:54px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:rgba(5,29,170,.6);backdrop-filter:blur(8px);border:0.67px solid rgba(255,255,255,.25);
+  transition:.3s}
+.cube-toggle:hover{border-color:var(--accent);background:rgba(5,29,170,.85)}
+.cube-toggle svg{width:28px;height:28px;color:#fff;transition:.3s}
+.cube-toggle:hover svg{color:var(--accent)}
+.cube-toggle .tip{position:absolute;left:64px;bottom:50%;transform:translateY(50%);white-space:nowrap;
+  font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.1em;opacity:0;transition:.3s;pointer-events:none}
+.cube-toggle:hover .tip{opacity:1}
+
+/* 版本切换 */
+.verswitch{position:fixed;right:18px;bottom:16px;z-index:70;display:flex;gap:6px;
+  background:rgba(5,29,170,.75);backdrop-filter:blur(8px);padding:5px;border:0.67px solid var(--line)}
+.verswitch a{font-size:12px;padding:5px 11px;border:0.67px solid var(--line);color:var(--ink-2);transition:.2s}
+.verswitch a:hover{color:#fff;border-color:#fff}
+.verswitch a.cur{background:#fff;color:var(--bg);border-color:#fff;font-weight:600}
+
+.scroll-hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:58;font-family:var(--mono);
+  font-size:11px;color:var(--ink-3);letter-spacing:.12em;opacity:0;transition:opacity .5s;pointer-events:none}
+body.mode3d .scroll-hint{opacity:1;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate(-50%,0);opacity:.5}50%{transform:translate(-50%,6px);opacity:1}}
+
+@media(max-width:900px){
+  #view2d{grid-template-columns:1fr}
+  .left2d{display:none}
+  .rail,.wire{display:none}
+  .p3d{padding:12vh 22px}
+  .two-col{grid-template-columns:1fr}
+  .nav-mid,.domain{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <a class="brand" href="#">
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12a2 2 0 0 1 2 2v14l-5-3-3 3-3-3-5 3V5a2 2 0 0 1 2-2z"/></svg>
+    汪佩宗&nbsp;·&nbsp;Fall '26
+  </a>
+  <nav class="nav-mid">
+    <a href="#" data-jump="about">关于</a>
+    <a href="#" data-jump="exp">经历</a>
+    <a href="#" data-jump="work">作品</a>
+    <a href="#" data-jump="skills">技能</a>
+  </nav>
+  <div class="nav-right">
+    <span class="domain">wangpeizong.com</span>
+    <a class="btn-pill" href="#" data-jump="contact">联系合作</a>
+  </div>
+</header>
+
+<!-- ============ STATE A · 2D ============ -->
+<div id="view2d">
+  <div class="left2d">
+    <div class="vt">跨界<b>制作者</b>EXPONENTIAL</div>
+    <ul class="idx" id="idx2d">
+      <li data-jump="about"><span class="dot"></span>关于我<span class="num">01</span></li>
+      <li data-jump="exp"><span class="dot"></span>工作经历<span class="num">02</span></li>
+      <li data-jump="aigc"><span class="dot"></span>AIGC 项目<span class="num">03</span></li>
+      <li data-jump="vr"><span class="dot"></span>VR 项目<span class="num">04</span></li>
+      <li data-jump="culture"><span class="dot"></span>文旅项目<span class="num">05</span></li>
+      <li data-jump="exhibition"><span class="dot"></span>展览项目<span class="num">06</span></li>
+      <li data-jump="event"><span class="dot"></span>晚会项目<span class="num">07</span></li>
+      <li data-jump="design"><span class="dot"></span>设计项目<span class="num">08</span></li>
+      <li data-jump="skills"><span class="dot"></span>专业技能<span class="num">09</span></li>
+      <li data-jump="edu"><span class="dot"></span>教育荣誉<span class="num">10</span></li>
+      <li data-jump="contact"><span class="dot"></span>联系合作<span class="num">11</span></li>
+    </ul>
+    <div class="cards2d">
+      <div class="mini"><div class="k">01 / PROFILE</div><h5>AIGC 跨界制作人</h5><p>XR 业务线创制总负责人 · 导演 / 沉浸式项目策划</p></div>
+      <div class="mini"><div class="k">02 / SCOPE</div><h5>VR 大空间 · AIGC 视频 · 数字艺术</h5><p>展览策划 · 文旅融合 · 沉浸演艺 全流程</p></div>
+      <div class="mini"><div class="k">03 / HONOR</div><h5>2026 AIGC 奖项</h5><p>上海最佳国潮 · 米兰金奖 · 香港银奖</p></div>
+    </div>
+    <div class="left-foot">FALL '26 · EDITIONS</div>
+  </div>
+  <div class="graph2d" id="graph2d">
+    <canvas id="netCanvas"></canvas>
+    <div id="space"></div>
+    <div class="ghint">拖拽平移 · 滚轮缩放 · 点击左下立方体进入 3D 立体</div>
+  </div>
+</div>
+
+<!-- ============ STATE B · 3D ============ -->
+<div class="scroll-spacer"></div>
+<div id="view3d">
+  <!-- 两侧线框建筑 -->
+  <div class="wire left">
+    <svg viewBox="0 0 120 900" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="0.7">
+      <g><path d="M10 880 L10 640 L40 620 L40 880 Z"/><path d="M10 640 L25 625 L40 640"/><path d="M25 625 L25 560 L55 540 L55 620 L40 620"/><path d="M55 540 L70 525 L70 600 L55 620"/></g>
+      <g transform="translate(0,300)"><path d="M15 580 L15 420 L45 400 L45 580 Z"/><path d="M15 420 L30 405 L45 420"/><path d="M30 405 L30 340 L60 320 L60 400 L45 400"/></g>
+      <path d="M5 890 L115 890" stroke="rgba(255,255,255,.7)"/>
+    </svg>
+  </div>
+  <div class="wire right">
+    <svg viewBox="0 0 120 900" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="0.7">
+      <g><path d="M110 880 L110 660 L80 640 L80 880 Z"/><path d="M110 660 L95 645 L80 660"/><path d="M95 645 L95 570 L65 550 L65 640 L80 640"/></g>
+      <g transform="translate(0,260)"><path d="M105 600 L105 440 L75 420 L75 600 Z"/><path d="M105 440 L90 425 L75 440"/><path d="M90 425 L90 360 L60 340 L60 420 L75 420"/></g>
+      <path d="M5 890 L115 890" stroke="rgba(255,255,255,.7)"/>
+    </svg>
+  </div>
+
+  <div class="p3d-cam" id="p3dcam">
+    <div class="p3d-world" id="p3dworld">
+      <!-- CAD 网格由 JS 注入 -->
+      <div class="cad" id="cad"></div>
+
+      <!-- 01 关于 -->
+      <section class="p3d" id="about" data-color="#051DAA"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">01 / About · 关于我</div>
+        <h2 class="ptitle">跨界<br><span class="stroke">制作者。</span></h2>
+        <p class="plead">AIGC 跨界制作人 / 导演 / 沉浸式项目策划。跨界项目创制经验，导演式全局思维，系统项目管理与艺术审美的结合。</p>
+        <div class="two-col">
+          <div class="info-card"><h3>个人信息</h3>
+            <div class="kv"><div class="k">出生年月</div><div class="v">1992年12月</div><div class="k">政治面貌</div><div class="v">中共党员</div><div class="k">民族</div><div class="v">满族</div><div class="k">学历</div><div class="v">本科</div><div class="k">毕业院校</div><div class="v">天津师范大学 / 环境艺术设计</div><div class="k">其他</div><div class="v">国家文物局研修班优秀学员 / 唐山文旅集团创研院研究员</div></div>
+          </div>
+          <div class="info-card"><h3>个人优势</h3>
+            <div style="display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.55">
+              <div><b style="color:var(--accent)">01</b> 跨界项目创制经验 — AIGC/XR/艺术装置/沉浸演艺/文旅夜游多品类实战</div>
+              <div><b style="color:var(--accent)">02</b> 系统项目思维「逻辑哥」— 甘特式管控，全能项目制作人</div>
+              <div><b style="color:var(--accent)">03</b> 导演式全局思维 — 导演出身，把控整体叙事</div>
+              <div><b style="color:var(--accent)">04</b> 艺术审美 — 设计专业 + 艺术展背景，把控美学调性</div>
+              <div><b style="color:var(--accent)">05</b> 高效述案沟通 — 真诚有逻辑，擅长方案汇报</div>
+              <div><b style="color:var(--accent)">06</b> 共情统筹管理 — 诉求快速落地，柔性且有原则</div>
+            </div>
+          </div>
+        </div>
+      </div></div></div></section>
+
+      <!-- 02 经历 -->
+      <section class="p3d" id="exp" data-color="#0a35c8"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">02 / Experience · 工作经历</div>
+        <h2 class="ptitle">十年<br><span class="stroke">跨界。</span></h2>
+        <div class="tl">
+          <div class="tl-row"><div class="tl-date">2025.11 — 至今</div><div><h4>北京千景互动科技有限公司</h4><div class="tl-role">AIGC 跨界制作人 / 导演 / 沉浸式项目策划</div><p>XR 业务线创制总负责人，主导文旅融合、VR 大空间、AR、AIGC 内容、沉浸式演艺等项目的全流程制作与导演，以导演视角统筹全周期闭环。</p></div></div>
+          <div class="tl-row"><div class="tl-date">2020.03 — 2025.10</div><div><h4>君看众妙（天津）文化传媒有限公司</h4><div class="tl-role">项目经理 / 主管</div><p>全盘负责项目策研创，完成策划方案 40 余个，深度参与创制项目 10 余个，连续 3 年优秀员工。</p></div></div>
+          <div class="tl-row"><div class="tl-date">2019.03 — 2020.03</div><div><h4>北京乐都展陈科技有限公司</h4><div class="tl-role">项目经理 / 主管</div><p>负责项目策划与设计、项目管理、项目汇报、执行与复盘，协管设计及项目部。</p></div></div>
+          <div class="tl-row"><div class="tl-date">2018.03 — 2019.03</div><div><h4>繁星当代艺术中心</h4><div class="tl-role">展览策划与设计</div><p>「对戏国际当代艺术展」获得北京文化艺术基金，负责展览策划、设计、文案、艺术家沟通全流程。</p></div></div>
+        </div>
+      </div></div></div></section>
+
+      <!-- 03 AIGC -->
+      <section class="p3d" id="aigc" data-color="#0e7c6b"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">03 / Work · AIGC 项目</div>
+        <h2 class="ptitle">AIGC<br><span class="stroke">赋能破局。</span></h2>
+        <p class="plead">运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。</p>
+        <div class="pgrid">
+          <a class="card" href="../projects/qijingguo.html"><div class="thumb" style="background-image:url('../images/qijingguo-cover.jpg')"></div><div class="body"><div class="tag">AIGC · 2026</div><h4>《绮境国》系列短片</h4><p>运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 04 VR -->
+      <section class="p3d" id="vr" data-color="#1e5fb8"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">04 / Work · VR 大空间项目</div>
+        <h2 class="ptitle">跨越<br><span class="stroke">时空。</span></h2>
+        <div class="pgrid">
+          <a class="card" href="../projects/guchengxingyu.html"><div class="thumb" style="background-image:url('../images/guchengxingyu-cover.jpg')"></div><div class="body"><div class="tag">VR 大空间 · 2026</div><h4>《古城星语》</h4><p>以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/shenhaiqiyu.html"><div class="thumb" style="background-image:url('../images/shenhaiqiyu-1.jpg')"></div><div class="body"><div class="tag">VR 大空间 · 2024</div><h4>《深海奇遇》</h4><p>全国首个中国传统文化海洋主题 VR 大空间体验产品，以《海错图》为基底。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 05 文旅 -->
+      <section class="p3d" id="culture" data-color="#6d28d9"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">05 / Work · 文旅项目</div>
+        <h2 class="ptitle">文旅<br><span class="stroke">沉浸。</span></h2>
+        <div class="pgrid">
+          <a class="card" href="../projects/huanjing2099.html"><div class="thumb" style="background-image:url('../images/huanjing2099-1.jpg')"></div><div class="body"><div class="tag">沉浸演艺 · 2022</div><h4>《幻境2099》3.0</h4><p>派对式戏剧项目，深植大理文化精神，打造戏剧乌托邦。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/guojiabaozang.html"><div class="thumb" style="background-image:url('../images/guojiabaozang-1.jpg')"></div><div class="body"><div class="tag">IP 体验馆 · 2020</div><h4>《国家宝藏》数幻体验馆</h4><p>将央视《国家宝藏》IP 线下落地，以沉浸式体验文娱方式创制。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 06 展览 -->
+      <section class="p3d" id="exhibition" data-color="#051DAA"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">06 / Work · 展览项目</div>
+        <h2 class="ptitle">展览<br><span class="stroke">叙事。</span></h2>
+        <div class="pgrid">
+          <a class="card" href="../projects/guojiahuaju.html"><div class="thumb" style="background-image:url('../images/guojiahuaju-hero.jpg')"></div><div class="body"><div class="tag">国家级 · 2021</div><h4>国家话剧院院庆展</h4><p>以「你永远可以相信」为主题，融合 100 余部国话剧本，获习主席回信。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/davidbowie.html"><div class="thumb" style="background-image:url('../images/davidbowie-hero.jpg')"></div><div class="body"><div class="tag">摇滚文化 · 2019</div><h4>David Bowie 中国巡展</h4><p>以互动多媒体当代展览形式凸显个人文化效应。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/duixi.html"><div class="thumb" style="background-image:url('../images/duixi-hero.jpg')"></div><div class="body"><div class="tag">当代艺术 · 2018</div><h4>对戏国际当代艺术展</h4><p>北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 07 晚会 -->
+      <section class="p3d" id="event" data-color="#be185d"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">07 / Work · 晚会项目</div>
+        <h2 class="ptitle">晚会<br><span class="stroke">破圈。</span></h2>
+        <div class="pgrid">
+          <a class="card" href="../projects/qixiwanhui.html"><div class="thumb" style="background-image:url('../images/qixiwanhui-1.jpg')"></div><div class="body"><div class="tag">央视晚会 · 2023</div><h4>2023 七夕晚会</h4><p>「音乐节+晚会+纪录片」多维跨界方案，全网热榜 124 个。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/sichouzhilu.html"><div class="thumb" style="background-image:url('../images/sichouzhilu-1.jpg')"></div><div class="body"><div class="tag">国家级电影节 · 2022</div><h4>丝绸之路国际电影节</h4><p>第九届丝绸之路国际电影节开幕式/颁奖盛典，央视播出。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 08 设计 -->
+      <section class="p3d" id="design" data-color="#0e7490"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">08 / Work · 设计项目</div>
+        <h2 class="ptitle">设计<br><span class="stroke">美学。</span></h2>
+        <div class="pgrid">
+          <a class="card" href="../projects/harmay.html"><div class="thumb" style="background-image:url('../images/harmay-1.jpg')"></div><div class="body"><div class="tag">品牌设计 · 2020</div><h4>HARMAY 话梅</h4><p>主视觉设计，打造时尚美学视觉体验。</p><span class="cta">了解更多 →</span></div></a>
+          <a class="card" href="../projects/yushenduihua.html"><div class="thumb" style="background-image:url('../images/yushenduihua-1.jpg')"></div><div class="body"><div class="tag">戏剧视觉 · 2019</div><h4>《与神对话》</h4><p>主视觉设计，以艺术化视觉语言传达戏剧内涵。</p><span class="cta">了解更多 →</span></div></a>
+        </div>
+      </div></div></div></section>
+
+      <!-- 09 技能 -->
+      <section class="p3d" id="skills" data-color="#051DAA"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">09 / Skills · 专业技能</div>
+        <h2 class="ptitle">复合<br><span class="stroke">工具箱。</span></h2>
+        <div class="two-col">
+          <div class="info-card"><h3>设计软件</h3>
+            <div class="skill-row"><div class="nm"><span>Photoshop</span><span class="pct">95%</span></div><div class="bar"><i style="width:95%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>Illustrator</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>SketchUp</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>Unreal Engine</span><span class="pct">80%</span></div><div class="bar"><i style="width:80%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>Blender</span><span class="pct">75%</span></div><div class="bar"><i style="width:75%"></i></div></div>
+          </div>
+          <div class="info-card"><h3>AI 工具</h3>
+            <div class="skill-row"><div class="nm"><span>Agent / 大模型应用</span><span class="pct">90%</span></div><div class="bar"><i style="width:90%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>即梦 / 可灵</span><span class="pct">88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>AIGC 文图视听全流程</span><span class="pct">92%</span></div><div class="bar"><i style="width:92%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>Midjourney / SD</span><span class="pct">85%</span></div><div class="bar"><i style="width:85%"></i></div></div>
+            <div class="skill-row"><div class="nm"><span>Runway / Pika</span><span class="pct">82%</span></div><div class="bar"><i style="width:82%"></i></div></div>
+          </div>
+        </div>
+      </div></div></div></section>
+
+      <!-- 10 教育荣誉 -->
+      <section class="p3d" id="edu" data-color="#4338ca"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">10 / Honors · 教育与荣誉</div>
+        <h2 class="ptitle">学院<br><span class="stroke">与认可。</span></h2>
+        <div class="two-col">
+          <div class="info-card"><h3>教育 & AIGC 奖项 · 2026</h3>
+            <div class="honor-row"><div class="bdg">教育</div><div><h5>天津师范大学 · 环境艺术设计（本科）</h5><p>2013—2017 · 学生会主席 · 校园播音员</p></div></div>
+            <div class="honor-row"><div class="bdg">最佳国潮</div><div><h5>第四届上海国际 AIGC 创作大赛</h5><p>最佳国潮创意奖</p></div></div>
+            <div class="honor-row"><div class="bdg">金奖</div><div><h5>2026 米兰国际艺术设计奖</h5><p>金奖</p></div></div>
+            <div class="honor-row"><div class="bdg">银奖</div><div><h5>HKAIDA 香港 AI 艺术创作大赛</h5><p>银奖（持续更新中）</p></div></div>
+          </div>
+          <div class="info-card"><h3>获奖情况</h3>
+            <div class="honor-row"><div class="bdg">国家</div><div><h5>国家奖学金</h5><p>2016 年</p></div></div>
+            <div class="honor-row"><div class="bdg">国家</div><div><h5>国家励志奖学金</h5><p>2015 年</p></div></div>
+            <div class="honor-row"><div class="bdg">市级</div><div><h5>天津市人民政府奖学金</h5><p>2014 年</p></div></div>
+            <div class="honor-row"><div class="bdg">专业</div><div><h5>第十届全国数字艺术设计大赛 银奖</h5><p>作品入选《2016 中国当代大学生艺术作品年鉴》</p></div></div>
+          </div>
+        </div>
+      </div></div></div></section>
+
+      <!-- 11 联系 -->
+      <section class="p3d" id="contact" data-color="#051DAA"><div class="extrude"><div class="face front"><div class="p3d-inner">
+        <div class="plabel">11 / Contact · 联系合作</div>
+        <h2 class="ptitle">一起<br><span class="stroke">创造。</span></h2>
+        <div class="two-col" style="margin-top:18px">
+          <div>
+            <div class="ct-big">开放<br>合作中</div>
+            <div class="ct-info">微信：w01343962857<br>手机：18600685715<br>坐标：中国 · 北京</div>
+          </div>
+          <div class="info-card" style="display:flex;flex-direction:column;justify-content:center">
+            <p style="font-size:17px;color:var(--ink-2);line-height:1.8">「以 AIGC 赋能创意破局，用跨界思维落地创造。期待与您共同探索 VR/MR 沉浸、AIGC 视频与数字艺术的无限可能。」</p>
+            <div style="margin-top:18px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--accent)"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);display:inline-block"></span>随时欢迎洽谈</div>
+          </div>
+        </div>
+      </div></div></div></section>
+
+    </div>
+  </div>
+</div>
+
+<!-- 左侧窄索引（3D 态显示） -->
+<aside class="rail"><ul id="rail3d">
+  <li data-jump="about"><span class="dot"></span>关于我</li>
+  <li data-jump="exp"><span class="dot"></span>工作经历</li>
+  <li data-jump="aigc"><span class="dot"></span>AIGC 项目</li>
+  <li data-jump="vr"><span class="dot"></span>VR 项目</li>
+  <li data-jump="culture"><span class="dot"></span>文旅项目</li>
+  <li data-jump="exhibition"><span class="dot"></span>展览项目</li>
+  <li data-jump="event"><span class="dot"></span>晚会项目</li>
+  <li data-jump="design"><span class="dot"></span>设计项目</li>
+  <li data-jump="skills"><span class="dot"></span>专业技能</li>
+  <li data-jump="edu"><span class="dot"></span>教育荣誉</li>
+  <li data-jump="contact"><span class="dot"></span>联系合作</li>
+</ul></aside>
+
+<div class="scroll-hint">SCROLL ↑ 向上拖动浏览</div>
+
+<!-- 左下角立方体切换 -->
+<button class="cube-toggle" id="cubeToggle" aria-label="切换 3D 立体视图">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z"/>
+    <path d="M12 2 L12 12 M3 7 L12 12 L21 7 M12 12 L12 22"/>
+  </svg>
+  <span class="tip" id="cubeTip">3D 立体</span>
+</button>
+
+<div class="verswitch">
+  <a href="../">旧版</a>
+  <a href="../v2/">目录版</a>
+  <a href="../v3/">3D空间</a>
+  <a href="../v4/">节点空间</a>
+  <a href="../v5/">倾斜叙事</a>
+  <a href="#" class="cur">立体叙事</a>
+</div>
+
+<script>
+/* =========================================================
+   STATE A · 2D 节点网络（移植 v4）
+   ========================================================= */
+const W=2400,H=1700;
+const nodes=[
+  {id:"about",x:300,y:850,label:"关于我",num:"01",type:"info"},
+  {id:"exp",x:720,y:420,label:"工作经历",num:"02",type:"info"},
+  {id:"aigc",x:1180,y:300,label:"AIGC",num:"03",type:"card",img:"../images/qijingguo-cover.jpg",tag:"AIGC · 2026",title:"《绮境国》系列短片",desc:"运用 AIGC 技术创制系列视觉短片，融合东方美学与数字艺术。",link:"../projects/qijingguo.html"},
+  {id:"vr",x:1560,y:520,label:"VR",num:"04",type:"card",img:"../images/guchengxingyu-cover.jpg",tag:"VR 大空间 · 2026",title:"《古城星语》",desc:"以古城文化为内核，结合 VR 大空间技术，打造跨越时空的沉浸式文旅体验。",link:"../projects/guchengxingyu.html"},
+  {id:"culture",x:1820,y:880,label:"文旅",num:"05",type:"card",img:"../images/huanjing2099-1.jpg",tag:"沉浸演艺 · 2022",title:"《幻境2099》3.0",desc:"派对式戏剧项目，深植大理文化精神，打造戏剧乌托邦。",link:"../projects/huanjing2099.html"},
+  {id:"exhibition",x:1480,y:1180,label:"展览",num:"06",type:"card",img:"../images/guojiahuaju-hero.jpg",tag:"国家级 · 2021",title:"国家话剧院院庆展",desc:"以「你永远可以相信」为主题，融合 100 余部国话剧本。",link:"../projects/guojiahuaju.html"},
+  {id:"event",x:980,y:1320,label:"晚会",num:"07",type:"card",img:"../images/qixiwanhui-1.jpg",tag:"央视晚会 · 2023",title:"七夕晚会",desc:"「音乐节+晚会+纪录片」多维跨界方案，全网热榜 124 个。",link:"../projects/qixiwanhui.html"},
+  {id:"design",x:540,y:1180,label:"设计",num:"08",type:"card",img:"../images/harmay-1.jpg",tag:"品牌设计 · 2020",title:"HARMAY 话梅",desc:"主视觉设计，打造时尚美学视觉体验。",link:"../projects/harmay.html"},
+  {id:"skills",x:200,y:560,label:"专业技能",num:"09",type:"info"},
+  {id:"edu",x:2050,y:380,label:"教育荣誉",num:"10",type:"info"},
+  {id:"contact",x:2100,y:1280,label:"联系合作",num:"11",type:"info"},
+  {id:"shenhai",x:1340,y:760,label:"深海奇遇",num:"",type:"card",img:"../images/shenhaiqiyu-1.jpg",tag:"VR 大空间 · 2024",title:"《深海奇遇》",desc:"全国首个中国传统文化海洋主题 VR 大空间体验产品。",link:"../projects/shenhaiqiyu.html"},
+  {id:"duixi",x:760,y:980,label:"对戏",num:"",type:"card",img:"../images/duixi-hero.jpg",tag:"当代艺术 · 2018",title:"对戏国际当代艺术展",desc:"北京文化艺术基金赞助项目，展示 23 位艺术家近 80 件作品。",link:"../projects/duixi.html"},
+  {id:"bowie",x:1700,y:1420,label:"Bowie",num:"",type:"card",img:"../images/davidbowie-hero.jpg",tag:"摇滚文化 · 2019",title:"David Bowie 中国巡展",desc:"以互动多媒体当代展览形式凸显个人文化效应。",link:"../projects/davidbowie.html"},
+];
+const links=[
+  ["about","skills"],["about","exp"],["about","design"],["about","duixi"],
+  ["exp","aigc"],["exp","vr"],["aigc","vr"],["aigc","shenhai"],
+  ["vr","culture"],["vr","shenhai"],["culture","exhibition"],["culture","contact"],
+  ["exhibition","event"],["exhibition","bowie"],["event","design"],["event","bowie"],
+  ["design","duixi"],["duixi","shenhai"],["edu","aigc"],["edu","vr"],["edu","culture"],
+  ["contact","bowie"],["contact","exhibition"],["skills","design"],["exp","duixi"],
+  ["aigc","edu"],["shenhai","exhibition"]
+];
+const nodeById={};nodes.forEach(n=>nodeById[n.id]=n);
+const space=document.getElementById('space');
+space.style.width=W+'px';space.style.height=H+'px';
+nodes.forEach(n=>{
+  const lb=document.createElement('div');lb.className='node-label';
+  lb.style.left=n.x+'px';lb.style.top=n.y+'px';
+  lb.innerHTML=n.label+(n.num?`<span class="bignum">${n.num}</span>`:'');
+  space.appendChild(lb);
+});
+nodes.filter(n=>n.type==='card').forEach(n=>{
+  const c=document.createElement('a');c.className='gcard';c.href=n.link;
+  c.style.left=(n.x-84)+'px';c.style.top=(n.y+18)+'px';
+  c.innerHTML=`<div class="t" style="background-image:url('${n.img}')"></div><div class="b"><div class="tag">${n.tag}</div><h6>${n.title}</h6><p>${n.desc}</p><span class="cta">了解更多 →</span></div>`;
+  space.appendChild(c);
+});
+const canvas=document.getElementById('netCanvas');
+const ctx=canvas.getContext('2d');
+const graph2d=document.getElementById('graph2d');
+let dpr=Math.min(window.devicePixelRatio||1,2);
+function resizeCanvas(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resizeCanvas();
+function drawNet(){
+  ctx.clearRect(0,0,W,H);
+  ctx.lineWidth=1;
+  links.forEach(([a,b])=>{const A=nodeById[a],B=nodeById[b];if(!A||!B)return;
+    const g=ctx.createLinearGradient(A.x,A.y,B.x,B.y);
+    g.addColorStop(0,'rgba(94,234,212,.34)');g.addColorStop(1,'rgba(94,234,212,.16)');
+    ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+  nodes.forEach(n=>{
+    ctx.save();ctx.shadowBlur=16;ctx.shadowColor='rgba(94,234,212,.7)';ctx.fillStyle='#5eead4';
+    ctx.beginPath();ctx.arc(n.x,n.y,5,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.strokeStyle='rgba(94,234,212,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(n.x,n.y,10,0,Math.PI*2);ctx.stroke();});
+  for(let i=0;i<160;i++){const x=(i*137.5)%W,y=(i*89.3)%H;ctx.fillStyle='rgba(255,255,255,.16)';ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill();}
+}
+drawNet();
+let tx=0,ty=0,scale=0.5;
+function applyTransform(){space.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;canvas.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;canvas.style.transformOrigin='0 0';}
+function centerGraph(){const vw=graph2d.clientWidth,vh=graph2d.clientHeight;scale=Math.min(vw/W,vh/H)*0.92;tx=(vw-W*scale)/2;ty=(vh-H*scale)/2;applyTransform();}
+centerGraph();
+let dragging=false,sx=0,sy=0,stx=0,sty=0;
+graph2d.addEventListener('mousedown',e=>{dragging=true;sx=e.clientX;sy=e.clientY;stx=tx;sty=ty;});
+window.addEventListener('mousemove',e=>{if(!dragging)return;tx=stx+(e.clientX-sx);ty=sty+(e.clientY-sy);applyTransform();});
+window.addEventListener('mouseup',()=>dragging=false);
+graph2d.addEventListener('wheel',e=>{e.preventDefault();const rect=graph2d.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;const f=e.deltaY<0?1.12:0.89;
+  const ns=Math.max(.25,Math.min(2.2,scale*f));tx=mx-(mx-tx)*(ns/scale);ty=my-(my-ty)*(ns/scale);scale=ns;applyTransform();},{passive:false});
+window.addEventListener('resize',()=>{resizeCanvas();drawNet();centerGraph();});
+
+/* =========================================================
+   挤出方块：为每个 .extrude 补 5 个侧面
+   ========================================================= */
+document.querySelectorAll('.extrude').forEach(ex=>{
+  ['back','top','bottom','left','right'].forEach(f=>{const d=document.createElement('div');d.className='face '+f;ex.appendChild(d);});
+});
+
+/* =========================================================
+   CAD 测量网格注入
+   ========================================================= */
+const cad=document.getElementById('cad');
+const panels3=[...document.querySelectorAll('.p3d')];
+// 横向分割线 + 右侧距离标签 + 左侧 z 标签
+panels3.forEach((p,i)=>{
+  const top=p.offsetTop;
+  const hline=document.createElement('div');hline.className='hline';hline.style.top=top+'px';cad.appendChild(hline);
+  const lab=document.createElement('div');lab.className='lab';lab.style.cssText=`right:16px;top:${top+6}px`;lab.textContent=(1500+i*500);cad.appendChild(lab);
+  const z=document.createElement('div');z.className='zlab';z.style.cssText=`top:${top+8}px`;z.textContent=`z(${i})`;cad.appendChild(z);
+  if(i>0){const dx=document.createElement('div');dx.className='dx';dx.style.cssText=`left:50%;top:${top-14}px;transform:translateX(-50%)`;dx.textContent='Δx';cad.appendChild(dx);}
+});
+// 纵向虚线
+for(let i=1;i<8;i++){const v=document.createElement('div');v.className='vline';v.style.left=(i*12.5)+'%';cad.appendChild(v);}
+
+/* =========================================================
+   3D 视图：切换 + 滚动驱动
+   ========================================================= */
+const cubeToggle=document.getElementById('cubeToggle');
+const cubeTip=document.getElementById('cubeTip');
+const view3d=document.getElementById('view3d');
+const p3dcam=document.getElementById('p3dcam');
+const railItems=[...document.querySelectorAll('#rail3d li')];
+let mode3d=false,running=false,lastColor='';
+let baseCenters=[],camY=0,shotFrames=0;
+// 测量面板基准中心并初始化相机位移；精确居中由 tick 的闭环反馈完成（抵消透视/translateZ 偏移）
+function measureBase(){
+  p3dcam.style.transform='translateY(0px)';
+  const saved=panels3.map(p=>p.style.transform);
+  panels3.forEach(p=>p.style.transform='none');
+  void p3dcam.offsetHeight;
+  baseCenters=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
+  panels3.forEach((p,i)=>p.style.transform=saved[i]);
+  const mid=window.innerHeight/2;
+  camY=baseCenters.length?mid-baseCenters[0]:0;
+  p3dcam.style.transform=`translateY(${camY}px)`;
+  tick();
+}
+window.addEventListener('resize',()=>{if(mode3d)requestAnimationFrame(measureBase);});
+
+function enter3d(skip){
+  mode3d=true;document.body.classList.add('mode3d');shotFrames=0;
+  cubeTip.textContent='2D 平面';
+  window.scrollTo(0,0);
+  requestAnimationFrame(measureBase);
+  if(!running){running=true;tick();}
+}
+function exit3d(){
+  mode3d=false;document.body.classList.remove('mode3d');
+  cubeTip.textContent='3D 立体';
+  window.scrollTo(0,0);
+}
+cubeToggle.addEventListener('click',()=>{mode3d?exit3d():enter3d();});
+
+const TILT=60;
+function tick(){
+  const sy=window.scrollY||window.pageYOffset||0;
+  const vh=window.innerHeight,mid=vh*0.5;
+  const maxSy=Math.max(1,document.documentElement.scrollHeight-vh);
+  const prog=Math.min(1,Math.max(0,sy/maxSy));
+  // 闭环反馈：滚动进度 0→1 映射到目标面板，每帧微调 camY 使目标面板实时居中。
+  // 直接用基准中心会因透视+translateZ 偏掉数百 px，故用实测 live 中心做反馈抵消。
+  const N=panels3.length;
+  const live=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
+  const f=prog*(N-1);
+  let i=Math.floor(f); if(i>N-2)i=N-2; if(i<0)i=0;
+  const frac=Math.min(1,Math.max(0,f-i));
+  const target=live[i]*(1-frac)+live[i+1]*frac;
+  camY+=(mid-target)*0.8;
+  p3dcam.style.transform=`translateY(${camY}px)`;
+  let active=0,maxK=-1;
+  panels3.forEach((p,i)=>{
+    const r=p.getBoundingClientRect();
+    const c=r.top+r.height/2;
+    const d=Math.abs(c-mid);
+    const k=Math.max(0,1-d/(vh*0.9));
+    if(k>maxK){maxK=k;active=i;}     // 高亮「立起程度最高」的面板
+    const rx=-TILT*k;             // 居中→0°（立起对向读者），偏离→-60°（躺回平面）
+    p.style.transform=`rotateX(${rx}deg) translateZ(${k*30}px) scale(${0.93+0.07*k})`;
+    p.style.opacity=(0.42+0.58*k).toFixed(3);
+    p.style.filter=`saturate(${0.75+0.35*k})`;
+  });
+  const col=panels3[active].dataset.color;
+  if(col!==lastColor){view3d.style.setProperty('--plane',col);view3d.style.setProperty('--plane-2',shade(col,-.35));lastColor=col;}
+  railItems.forEach((li,i)=>li.classList.toggle('on',i===active));
+  if(mode3d){
+    // 截图模式：跑 20 帧让反馈收敛后停掉 rAF，避免无头浏览器虚拟时间无法空闲
+    if(document.documentElement.classList.contains('shot')){shotFrames++; if(shotFrames>=20){running=false; return;}}
+    requestAnimationFrame(tick);
+  }else running=false;
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=Math.max(0,Math.min(255,Math.round(r+r*amt)));g=Math.max(0,Math.min(255,Math.round(g+g*amt)));b=Math.max(0,Math.min(255,Math.round(b+b*amt)));
+  return `#${((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}`;
+}
+
+/* 目录点击 → 3D 态滚到对应单元 */
+function jumpTo(id){
+  const p=document.getElementById(id);if(!p)return;
+  if(!mode3d)enter3d();
+  setTimeout(()=>{const top=p.offsetTop;window.scrollTo({top:top-window.innerHeight*0.02,behavior:'smooth'});},60);
+}
+document.querySelectorAll('[data-jump]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();jumpTo(el.dataset.jump);}));
+
+/* URL 控制：#shot 截图模式 / #enter 直接进 3D */
+const h=location.hash;
+if(h==='#shot'||h==='#enter'){document.documentElement.classList.add('shot');enter3d();}
+if(h==='#shot'){
+  // 截图模式：禁用过渡；支持 ?s=N 预滚动到指定位置，便于验收中段效果
+  const sParam=new URLSearchParams(location.search).get('s');
+  const sShot=sParam?parseInt(sParam,10):0;
+  window.addEventListener('load',()=>{window.scrollTo(0,sShot);requestAnimationFrame(()=>{measureBase();window.scrollTo(0,sShot);});});
+}
+</script>
+</body>
+</html>
