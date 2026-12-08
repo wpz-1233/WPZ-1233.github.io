@@ -122,21 +122,18 @@ body.mode3d #view3d{visibility:visible;opacity:1}
 .scroll-spacer{height:calc(100vh + 3200px)}
 /* 相机层：随滚动平移 */
 .p3d-cam{position:fixed;inset:0;will-change:transform;transform-style:preserve-3d}
-/* 世界层：整体倾斜 */
-.p3d-world{position:absolute;left:0;right:0;bottom:0;transform-style:preserve-3d;
-  transform:rotateX(60deg);transform-origin:50% 100%;background:var(--plane);
-  box-shadow:0 0 120px rgba(0,0,0,.5) inset;display:flex;flex-direction:column-reverse}
-/* 平面纹理：纵向分割 + 渐变到远处 */
-.p3d-world::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:
-    linear-gradient(180deg,var(--plane) 0%,var(--plane-2) 100%),
-    repeating-linear-gradient(90deg,transparent 0,transparent 119px,rgba(255,255,255,.05) 119px,rgba(255,255,255,.05) 120px)}
-.p3d-world::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.25)}
+/* 曲面世界：不再整块 rotateX；地面条带与面板各自沿弧线排布，形成卷曲曲面 */
+.p3d-world{position:absolute;left:0;right:0;bottom:0;height:230vh;transform-style:preserve-3d;
+  transform-origin:50% 100%}
+/* 曲面地面：JS 注入的弧面条带拼成（近紫→远蓝 + 跟随弧线弯曲的网格） */
+.p3d-ground{position:absolute;left:0;right:0;bottom:0;transform-style:preserve-3d;pointer-events:none}
+.p3d-strip{position:absolute;left:0;right:0;bottom:0;transform-origin:50% 100%;
+  border-top:0.67px solid rgba(255,255,255,.07)}
 
-/* 单元面板（在世界内堆叠） */
-.p3d{position:relative;width:100%;min-height:96vh;padding:8vh 9vw;display:flex;align-items:center;
-  justify-content:center;transform-style:preserve-3d;will-change:transform,opacity;transition:filter .3s}
-.p3d + .p3d{border-top:0.67px solid rgba(255,255,255,.1)}
+/* 单元面板：绝对定位在弧线底部铰链，JS 沿弧线排布 + 立起/躺回；高度随内容，间距大于高度不重叠 */
+.p3d{position:absolute;left:0;right:0;bottom:0;height:auto;transform-origin:50% 100%;
+  padding:26px 9vw 8px;display:flex;align-items:flex-start;justify-content:center;
+  transform-style:preserve-3d;will-change:transform,opacity;transition:filter .3s}
 .p3d-inner{width:100%;max-width:1180px;position:relative;z-index:2}
 .plabel{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;font-weight:300;
   color:var(--accent);letter-spacing:.18em;text-transform:uppercase;margin-bottom:20px}
@@ -147,7 +144,7 @@ body.mode3d #view3d{visibility:visible;opacity:1}
 .plead{font-size:clamp(15px,1.5vw,19px);color:rgba(255,255,255,.82);max-width:680px;line-height:1.65;margin-bottom:30px}
 
 /* 挤出方块 */
-.extrude{position:relative;transform-style:preserve-3d;--T:30px;background:rgba(255,255,255,.05);
+.extrude{position:relative;width:100%;transform-style:preserve-3d;--T:30px;background:rgba(255,255,255,.05);
   border:0.67px solid rgba(255,255,255,.18)}
 .extrude .face{position:absolute}
 .extrude .front{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
@@ -242,7 +239,7 @@ body.mode3d .scroll-hint{opacity:1;animation:bob 2s ease-in-out infinite}
   #view2d{grid-template-columns:1fr}
   .left2d{display:none}
   .rail,.wire{display:none}
-  .p3d{padding:12vh 22px}
+  .p3d{padding:18px 18px 6px}
   .two-col{grid-template-columns:1fr}
   .nav-mid,.domain{display:none}
 }
@@ -570,20 +567,48 @@ function resizeCanvas(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 resizeCanvas();
-function drawNet(){
+/* 数据流：连线流动粒子 + 节点脉冲（wire-pulse 风格）；进入 3D 后暂停省 CPU */
+let netRunning=false,netStart=0;
+function drawNet(now){
+  const t=now?(now-netStart)/1000:0;
   ctx.clearRect(0,0,W,H);
-  ctx.lineWidth=1;
-  links.forEach(([a,b])=>{const A=nodeById[a],B=nodeById[b];if(!A||!B)return;
+  // 背景星点
+  for(let i=0;i<160;i++){const x=(i*137.5)%W,y=(i*89.3)%H;ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill();}
+  // 连线：静态底 + 双向流动粒子
+  links.forEach(([a,b],idx)=>{const A=nodeById[a],B=nodeById[b];if(!A||!B)return;
     const g=ctx.createLinearGradient(A.x,A.y,B.x,B.y);
-    g.addColorStop(0,'rgba(94,234,212,.34)');g.addColorStop(1,'rgba(94,234,212,.16)');
-    ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
-  nodes.forEach(n=>{
-    ctx.save();ctx.shadowBlur=16;ctx.shadowColor='rgba(94,234,212,.7)';ctx.fillStyle='#5eead4';
-    ctx.beginPath();ctx.arc(n.x,n.y,5,0,Math.PI*2);ctx.fill();ctx.restore();
-    ctx.strokeStyle='rgba(94,234,212,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(n.x,n.y,10,0,Math.PI*2);ctx.stroke();});
-  for(let i=0;i<160;i++){const x=(i*137.5)%W,y=(i*89.3)%H;ctx.fillStyle='rgba(255,255,255,.16)';ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill();}
+    g.addColorStop(0,'rgba(94,234,212,.30)');g.addColorStop(1,'rgba(94,234,212,.12)');
+    ctx.strokeStyle=g;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+    const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len;
+    for(let p=0;p<2;p++){
+      const sp=55+idx*6+p*38;
+      const ph1=(idx*0.37+p*0.5+t*sp/len)%1;
+      ctx.save();ctx.shadowBlur=12;ctx.shadowColor='rgba(94,234,212,.9)';ctx.fillStyle='#a7f3f0';
+      ctx.beginPath();ctx.arc(A.x+nx*len*ph1,A.y+ny*len*ph1,2.2,0,Math.PI*2);ctx.fill();ctx.restore();
+      const ph2=(idx*0.63+p*0.5+t*sp/len*0.8)%1;
+      ctx.save();ctx.shadowBlur=10;ctx.shadowColor='rgba(167,243,240,.6)';ctx.fillStyle='rgba(167,243,240,.8)';
+      ctx.beginPath();ctx.arc(B.x-nx*len*ph2,B.y-ny*len*ph2,1.6,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+  });
+  // 节点：脉冲 + 旋转外环
+  nodes.forEach((n,i)=>{
+    const pulse=1+Math.sin(t*2+i*0.7)*0.35;
+    ctx.save();ctx.shadowBlur=18*pulse;ctx.shadowColor='rgba(94,234,212,.8)';ctx.fillStyle='#5eead4';
+    ctx.beginPath();ctx.arc(n.x,n.y,4.5*pulse,0,Math.PI*2);ctx.fill();ctx.restore();
+    const ringR=10+Math.sin(t*1.5+i)*2;
+    ctx.strokeStyle='rgba(94,234,212,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(n.x,n.y,ringR,0,Math.PI*2);ctx.stroke();
+    const ang=t*(1.2+i*0.1)+i;
+    ctx.fillStyle='rgba(94,234,212,.85)';ctx.beginPath();
+    ctx.arc(n.x+Math.cos(ang)*ringR,n.y+Math.sin(ang)*ringR,1.5,0,Math.PI*2);ctx.fill();
+  });
 }
-drawNet();
+function netLoop(now){
+  if(!netStart)netStart=now;
+  drawNet(now);
+  if(!mode3d)requestAnimationFrame(netLoop); else netRunning=false;
+}
+netRunning=true;requestAnimationFrame(netLoop);
+function startNet(){if(!netRunning){netRunning=true;netStart=performance.now();requestAnimationFrame(netLoop);}}
 let tx=0,ty=0,scale=0.5;
 function applyTransform(){space.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;canvas.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`;canvas.style.transformOrigin='0 0';}
 function centerGraph(){const vw=graph2d.clientWidth,vh=graph2d.clientHeight;scale=Math.min(vw/W,vh/H)*0.92;tx=(vw-W*scale)/2;ty=(vh-H*scale)/2;applyTransform();}
@@ -605,20 +630,57 @@ document.querySelectorAll('.extrude').forEach(ex=>{
 });
 
 /* =========================================================
-   CAD 测量网格注入
+   曲面几何：圆柱弧面 — 地面条带与面板沿弧线排布，产生卷曲度
    ========================================================= */
-const cad=document.getElementById('cad');
+const p3dworld=document.getElementById('p3dworld');
 const panels3=[...document.querySelectorAll('.p3d')];
-// 横向分割线 + 右侧距离标签 + 左侧 z 标签
-panels3.forEach((p,i)=>{
-  const top=p.offsetTop;
-  const hline=document.createElement('div');hline.className='hline';hline.style.top=top+'px';cad.appendChild(hline);
-  const lab=document.createElement('div');lab.className='lab';lab.style.cssText=`right:16px;top:${top+6}px`;lab.textContent=(1500+i*500);cad.appendChild(lab);
-  const z=document.createElement('div');z.className='zlab';z.style.cssText=`top:${top+8}px`;z.textContent=`z(${i})`;cad.appendChild(z);
-  if(i>0){const dx=document.createElement('div');dx.className='dx';dx.style.cssText=`left:50%;top:${top-14}px;transform:translateX(-50%)`;dx.textContent='Δx';cad.appendChild(dx);}
+const SPACING=475;                    // 面板中心纵向间距（px），大于面板高度 → 不重叠
+const ZSTEP=98;                       // 每格后退深度（px）
+const AMAX=60;                        // 曲面远端张角（度）：近处方→远处翘起
+const arc=panels3.map((_,i)=>{
+  const t=i/(panels3.length-1);
+  return {t, aDeg:AMAX*t, y:i*SPACING, z:-i*ZSTEP};
 });
-// 纵向虚线
-for(let i=1;i<8;i++){const v=document.createElement('div');v.className='vline';v.style.left=(i*12.5)+'%';cad.appendChild(v);}
+// 面板在弧线上的位姿：立起 k=1 → 对向读者 rx=0；偏离 k=0 → 躺回曲面 rx=aDeg
+function pTransform(i,k){
+  const c=arc[i];
+  const rx=c.aDeg*(1-k);
+  const s=0.80+0.20*k;
+  return `translateY(${-c.y}px) translateZ(${c.z}px) rotateX(${rx}deg) translateZ(${k*40}px) scale(${s})`;
+}
+function lerpColor(a,b,t){
+  const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+  const r=Math.round(((pa>>16)&255)*(1-t)+((pb>>16)&255)*t);
+  const g=Math.round(((pa>>8)&255)*(1-t)+((pb>>8)&255)*t);
+  const bl=Math.round((pa&255)*(1-t)+(pb&255)*t);
+  return `#${((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1)}`;
+}
+function stripColor(t){ return lerpColor('#5b21b6','#051DAA',t); } // 近(紫)→远(蓝)
+
+/* 曲面地面：注入弧面条带（蓝→紫渐变 + 跟随弧线弯曲的网格） */
+const ground=document.createElement('div');ground.className='p3d-ground';p3dworld.appendChild(ground);
+const M=46, totalY=(panels3.length-1)*SPACING, totalZ=(panels3.length-1)*ZSTEP;
+for(let j=0;j<M;j++){
+  const t=j/(M-1), a=AMAX*t;
+  const y=totalY*t, z=-totalZ*t, h=totalY/M+1.5;
+  const s=document.createElement('div');s.className='p3d-strip';
+  const strong=(j%5===0)?'rgba(255,255,255,.24)':'rgba(255,255,255,.07)';
+  s.style.cssText=`height:${h}px;transform:translateY(${-y}px) translateZ(${z}px) rotateX(${a}deg);`
+    +`border-top-color:${strong};`
+    +`background:repeating-linear-gradient(90deg,transparent 0,transparent 119px,rgba(255,255,255,.05) 119px,rgba(255,255,255,.05) 120px),${stripColor(t)};`;
+  ground.appendChild(s);
+}
+
+/* CAD 测量标签：贴在弧线高度上（右侧距离 + 左侧 z + 顶部 Δx），随曲面弯曲 */
+const cad=document.getElementById('cad');
+panels3.forEach((p,i)=>{
+  const c=arc[i];
+  const tr=`translateY(${-c.y}px) translateZ(${c.z}px)`;
+  const lab=document.createElement('div');lab.className='lab';lab.style.cssText=`right:16px;top:0;transform:${tr}`;lab.textContent=(1500+i*500);cad.appendChild(lab);
+  const z=document.createElement('div');z.className='zlab';z.style.cssText=`left:14px;top:0;transform:${tr}`;z.textContent=`z(${i})`;cad.appendChild(z);
+  if(i>0){const dx=document.createElement('div');dx.className='dx';dx.style.cssText=`left:50%;top:0;transform:translateX(-50%) ${tr}`;dx.textContent='Δx';cad.appendChild(dx);}
+});
+for(let i=1;i<6;i++){const v=document.createElement('div');v.className='vline';v.style.left=(i*16.66)+'%';cad.appendChild(v);}
 
 /* =========================================================
    3D 视图：切换 + 滚动驱动
@@ -629,23 +691,21 @@ const view3d=document.getElementById('view3d');
 const p3dcam=document.getElementById('p3dcam');
 const railItems=[...document.querySelectorAll('#rail3d li')];
 let mode3d=false,running=false,lastColor='';
-let baseCenters=[],camY=0,shotFrames=0;
-// 测量面板基准中心并初始化相机位移；精确居中由 tick 的闭环反馈完成（抵消透视/translateZ 偏移）
+let camY=0,shotFrames=0;
+// 全部面板置「立起态」测基准中心；精确居中由 tick 闭环反馈完成（抵消曲面透视+translateZ 偏移）
 function measureBase(){
   p3dcam.style.transform='translateY(0px)';
-  const saved=panels3.map(p=>p.style.transform);
-  panels3.forEach(p=>p.style.transform='none');
+  panels3.forEach((p,i)=>p.style.transform=pTransform(i,1));
   void p3dcam.offsetHeight;
-  baseCenters=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
-  panels3.forEach((p,i)=>p.style.transform=saved[i]);
+  const centers=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
   const mid=window.innerHeight/2;
-  camY=baseCenters.length?mid-baseCenters[0]:0;
+  camY=centers.length?mid-centers[0]:0;
   p3dcam.style.transform=`translateY(${camY}px)`;
   tick();
 }
 window.addEventListener('resize',()=>{if(mode3d)requestAnimationFrame(measureBase);});
 
-function enter3d(skip){
+function enter3d(){
   mode3d=true;document.body.classList.add('mode3d');shotFrames=0;
   cubeTip.textContent='2D 平面';
   window.scrollTo(0,0);
@@ -656,43 +716,46 @@ function exit3d(){
   mode3d=false;document.body.classList.remove('mode3d');
   cubeTip.textContent='3D 立体';
   window.scrollTo(0,0);
+  startNet();   // 回到 2D，恢复数据流动画
 }
 cubeToggle.addEventListener('click',()=>{mode3d?exit3d():enter3d();});
+// 滚动直接驱动 tick：即使 rAF 被标签页节流/暂停，滚动也能实时更新曲面场景
+window.addEventListener('scroll',()=>{ if(mode3d){ running=true; tick(); } }, {passive:true});
 
-const TILT=60;
 function tick(){
   const sy=window.scrollY||window.pageYOffset||0;
   const vh=window.innerHeight,mid=vh*0.5;
   const maxSy=Math.max(1,document.documentElement.scrollHeight-vh);
   const prog=Math.min(1,Math.max(0,sy/maxSy));
   // 闭环反馈：滚动进度 0→1 映射到目标面板，每帧微调 camY 使目标面板实时居中。
-  // 直接用基准中心会因透视+translateZ 偏掉数百 px，故用实测 live 中心做反馈抵消。
+  // 曲面透视 + translateZ 会让 getBoundingClientRect 中心漂移，用实测 live 中心抵消。
   const N=panels3.length;
-  const live=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
   const f=prog*(N-1);
   let i=Math.floor(f); if(i>N-2)i=N-2; if(i<0)i=0;
   const frac=Math.min(1,Math.max(0,f-i));
-  const target=live[i]*(1-frac)+live[i+1]*frac;
-  camY+=(mid-target)*0.8;
-  p3dcam.style.transform=`translateY(${camY}px)`;
-  let active=0,maxK=-1;
-  panels3.forEach((p,i)=>{
-    const r=p.getBoundingClientRect();
-    const c=r.top+r.height/2;
-    const d=Math.abs(c-mid);
-    const k=Math.max(0,1-d/(vh*0.9));
-    if(k>maxK){maxK=k;active=i;}     // 高亮「立起程度最高」的面板
-    const rx=-TILT*k;             // 居中→0°（立起对向读者），偏离→-60°（躺回平面）
-    p.style.transform=`rotateX(${rx}deg) translateZ(${k*30}px) scale(${0.93+0.07*k})`;
-    p.style.opacity=(0.42+0.58*k).toFixed(3);
-    p.style.filter=`saturate(${0.75+0.35*k})`;
-  });
-  const col=panels3[active].dataset.color;
-  if(col!==lastColor){view3d.style.setProperty('--plane',col);view3d.style.setProperty('--plane-2',shade(col,-.35));lastColor=col;}
-  railItems.forEach((li,i)=>li.classList.toggle('on',i===active));
+  // 耦合闭环：camY 与面板位姿在同一轮迭代，单次调用即完全收敛（rAF 节流也稳）
+  let active=0;
+  for(let it=0; it<6; it++){
+    const live=panels3.map(p=>{const r=p.getBoundingClientRect();return r.top+r.height/2;});
+    const target=live[i]*(1-frac)+live[i+1]*frac;
+    const delta=mid-target;
+    camY+=delta*0.8;
+    p3dcam.style.transform=`translateY(${camY}px)`;
+    let maxK=-1;
+    panels3.forEach((p,i2)=>{
+      const k=Math.max(0,1-Math.abs(live[i2]-mid)/(vh*0.9));
+      if(k>maxK){maxK=k;active=i2;}
+      p.style.transform=pTransform(i2,k);   // 居中→对向读者；偏离→躺回曲面
+      p.style.opacity=(0.16+0.84*k).toFixed(3);
+      p.style.filter=`saturate(${0.75+0.35*k})`;
+    });
+    const col=panels3[active].dataset.color;
+    if(col!==lastColor){view3d.style.background=`radial-gradient(ellipse at 50% 42%,${col}cc 0%,${shade(col,-.5)} 48%,#000 100%)`;lastColor=col;}
+    if(Math.abs(delta)<0.5) break;
+  }
+  railItems.forEach((li,i2)=>li.classList.toggle('on',i2===active));
   if(mode3d){
-    // 截图模式：跑 20 帧让反馈收敛后停掉 rAF，避免无头浏览器虚拟时间无法空闲
-    if(document.documentElement.classList.contains('shot')){shotFrames++; if(shotFrames>=20){running=false; return;}}
+    if(document.documentElement.classList.contains('shot')){shotFrames++; if(shotFrames>=24){running=false; return;}}
     requestAnimationFrame(tick);
   }else running=false;
 }
@@ -706,7 +769,12 @@ function shade(hex,amt){
 function jumpTo(id){
   const p=document.getElementById(id);if(!p)return;
   if(!mode3d)enter3d();
-  setTimeout(()=>{const top=p.offsetTop;window.scrollTo({top:top-window.innerHeight*0.02,behavior:'smooth'});},60);
+  setTimeout(()=>{
+    const i=panels3.indexOf(p);
+    const maxSy=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+    const target=i<0?0:(i/(panels3.length-1))*maxSy;
+    window.scrollTo({top:target,behavior:'smooth'});
+  },80);
 }
 document.querySelectorAll('[data-jump]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();jumpTo(el.dataset.jump);}));
 
