@@ -8,7 +8,7 @@
 :root{
   --ink:#0a0a0a; --ink-2:#1a1a1a; --paper:#f4f4f0;
   --brand:#051DAA;
-  --card:rgba(255,255,255,.10); --card-border:rgba(255,255,255,.18);
+  --card:rgba(255,255,255,.16); --card-border:rgba(255,255,255,.24);
   --line:rgba(255,255,255,.14);
   --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
   --sans:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
@@ -47,8 +47,8 @@ a{color:inherit;text-decoration:none}
 #bgCanvas,#fgCanvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fgCanvas{z-index:5;pointer-events:none}
 .blocks{position:fixed;inset:0;z-index:6;pointer-events:none}
-.block{position:absolute;left:50%;top:50%;width:min(420px,60vw);transform-origin:center center;will-change:transform,opacity}
-.block .card{background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(10px);padding:18px;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.block{position:absolute;left:50%;top:50%;width:min(860px,84vw);display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;transform-origin:center center;will-change:transform,opacity}
+.block .card{flex:0 1 280px;max-width:280px;min-width:0;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(6px);padding:14px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .block .card .tag{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.6);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
 .block .card h4{font-size:17px;font-weight:700;margin-bottom:6px}
 .block .card p{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.78)}
@@ -441,9 +441,9 @@ function drawWireframe(camZ, time, color){
    ============================================================ */
 function layoutBlocks(camZ, color){
   const v=vp();
-  const groundHalf = W*0.16;
-  const SPREAD = H*0.92;   // rel=±1 时的纵向位移
-  const SCALE_K = 2.4;     // 透视缩放强度
+  const groundHalf = W*0.18;
+  const SPREAD = H*2.4;    // 相邻段纵向位移加大，避免叠在一起
+  const SCALE_K = 9;       // 透视缩放强度（相邻段快速缩小淡出，只留当前段清晰）
   let activeIdx=0, activeRel=1e9;
   blockEls.forEach((el,i)=>{
     const di = i/(N-1);
@@ -452,8 +452,10 @@ function layoutBlocks(camZ, color){
     const sc = 1/(1 + Math.abs(rel)*SCALE_K);
     const curve = CURVE_X[i] ?? di;
     const gx = (curve - 0.5) * 2 * groundHalf;
-    const screenX = v.x + gx * (0.35 + 0.65*sc);
-    const op = clamp(1 - Math.abs(rel)*1.05, 0, 1);
+    const BW = Math.min(860, W*0.84);
+    let screenX = v.x + gx * (0.55 + 0.45*sc);
+    screenX = clamp(screenX, BW/2 + 24, W - BW/2 - 24);
+    const op = clamp(1 - Math.abs(rel)*2.8, 0, 1);
     el.style.transform=`translate(${screenX-W/2}px, ${y-H/2}px) scale(${sc})`;
     el.style.opacity=op;
     el.style.zIndex = Math.round((1-rel)*1000);
@@ -464,14 +466,16 @@ function layoutBlocks(camZ, color){
   const di=activeIdx/(N-1), rel=di-camZ;
   const y=v.y+rel*SPREAD, sc=1/(1+Math.abs(rel)*SCALE_K);
   const curve=CURVE_X[activeIdx]??di;
-  const sx=v.x+(curve-0.5)*2*groundHalf*(0.35+0.65*sc);
+  let sx=v.x+(curve-0.5)*2*groundHalf*(0.55+0.45*sc);
+  sx=clamp(sx, 130, W-130);
   const bt=$('#bigtitle');
   bt.innerHTML=`<small>${s.small}</small>${s.big}`;
-  const ts=clamp(sc*1.15,0.22,1);
-  bt.style.transform=`translate(${sx-W/2}px, ${y-H/2-190*ts}px) scale(${ts})`;
+  const ts=clamp(sc*1.05,0.3,0.85);
+  const titleY=-H*0.33;                 // 标题固定在视口上方 ~17%，避开卡片
+  bt.style.transform=`translate(${sx-W/2}px, ${titleY}px) scale(${ts})`;
   bt.style.opacity=clamp(1-Math.abs(activeRel)*1.7,0,1);
   $('#seclabel').textContent=`${s.num} / ${s.en}`;
-  $('#seclabel').style.transform=`translate(${sx-W/2}px, ${y-H/2-250*ts}px)`;
+  $('#seclabel').style.transform=`translate(${sx-W/2}px, ${titleY-34*ts}px) scale(${clamp(ts*0.9,0.3,1)})`;
   $('#seclabel').style.opacity=clamp(1-Math.abs(activeRel)*1.7,0,1);
   // 左侧目录高亮
   document.querySelectorAll('.sidenav .item').forEach((it,i)=>it.classList.toggle('active',i===activeIdx));
